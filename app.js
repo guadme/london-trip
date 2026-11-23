@@ -1,0 +1,417 @@
+"use strict";
+
+/* ---------- Datos ---------- */
+const STORE_KEY = "londres-app-v1";
+
+const DEFAULT_DATA = {
+  trip: { city: "Londres", start: "", end: "", aptName: "Apartamento", aptUrl: "" },
+  days: [],
+  restaurants: [],
+  tickets: [],
+  notes: [],
+  checklist: [
+    { g: "Documentos", text: "Pasaporte / DNI", done: false },
+    { g: "Documentos", text: "Tarjetas y algo de efectivo (£)", done: false },
+    { g: "Documentos", text: "Reservas (vuelos, apartamento, entradas)", done: false },
+    { g: "Documentos", text: "Tarjeta sanitaria / seguro de viaje", done: false },
+    { g: "Tecnología", text: "Adaptador de enchufe UK (tipo G)", done: false },
+    { g: "Tecnología", text: "Cargador + cable", done: false },
+    { g: "Tecnología", text: "Batería externa", done: false },
+    { g: "Ropa", text: "Paraguas / chubasquero", done: false },
+    { g: "Ropa", text: "Calzado cómodo para caminar", done: false },
+    { g: "Ropa", text: "Capas: jersey + chaqueta", done: false },
+    { g: "Varios", text: "Botella de agua reutilizable", done: false },
+    { g: "Varios", text: "Bolsa/mochila de día", done: false }
+  ]
+};
+
+let state = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), JSON.parse(raw));
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = iso => iso ? new Date(iso + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "";
+const mapsIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13M15 4v13"/></svg>`;
+
+/* ---------- Navegación ---------- */
+const TABS = [
+  { id: "home", label: "Inicio", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>` },
+  { id: "itinerary", label: "Itinerario", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>` },
+  { id: "food", label: "Comer", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7a2 2 0 0 0 4 0V3"/><path d="M9 3v18"/><path d="M17 3c-1.5 2-2 4-2 6 0 2 1 3 2 3v9"/></svg>` },
+  { id: "transport", label: "Transporte", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 10h16M8 14h.01M16 14h.01"/><path d="M7 17l-2 4M17 17l2 4"/></svg>` },
+  { id: "tickets", label: "Tickets", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>` },
+  { id: "checklist", label: "Checklist", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>` }
+];
+
+let currentTab = "home";
+let selectedDay = null;
+
+function render() {
+  const nav = document.getElementById("tabbar");
+  nav.innerHTML = TABS.map(t =>
+    `<button class="tab ${t.id === currentTab ? "active" : ""}" data-tab="${t.id}">${t.icon}<span>${t.label}</span></button>`
+  ).join("");
+  nav.querySelectorAll(".tab").forEach(b => b.onclick = () => { currentTab = b.dataset.tab; render(); });
+
+  const view = document.getElementById("content");
+  document.getElementById("view-title").textContent =
+    { home: state.trip.city || "Londres", itinerary: "Itinerario", food: "Comer", transport: "Transporte", tickets: "Tickets", checklist: "Checklist" }[currentTab];
+  view.innerHTML = { home: viewHome, itinerary: viewItinerary, food: viewFood, transport: viewTransport, tickets: viewTickets, checklist: viewChecklist }[currentTab]();
+  bindView(view);
+  view.scrollTop = 0;
+}
+
+/* ---------- Vistas ---------- */
+function viewHome() {
+  const t = state.trip;
+  let hero;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (t.start) {
+    const s = new Date(t.start + "T00:00:00");
+    const e = t.end ? new Date(t.end + "T00:00:00") : s;
+    const diff = Math.round((s - today) / 86400000);
+    if (diff > 0) {
+      hero = `<div class="count">${diff} día${diff === 1 ? "" : "s"}</div><div class="label">para ${esc(t.city)}</div>`;
+    } else if (today <= e) {
+      const n = Math.round((today - s) / 86400000) + 1;
+      const total = Math.round((e - s) / 86400000) + 1;
+      hero = `<div class="count">Día ${n} / ${total}</div><div class="label">Estás en ${esc(t.city)} 🇬🇧</div>`;
+    } else {
+      hero = `<div class="count">${esc(t.city)}</div><div class="label">Viaje del ${fmtDate(t.start)} al ${fmtDate(t.end)}</div>`;
+    }
+    hero += `<div class="dates">${fmtDate(t.start)}${t.end ? " → " + fmtDate(t.end) : ""}</div>`;
+  } else {
+    hero = `<div class="count">${esc(t.city)}</div><div class="label">Toca ⚙️ para poner las fechas del viaje</div>`;
+  }
+
+  // Plan de hoy si estamos de viaje
+  let todayHtml = "";
+  if (t.start && t.end) {
+    const s = new Date(t.start + "T00:00:00");
+    const idx = Math.round((today - s) / 86400000);
+    const day = state.days[idx];
+    if (idx >= 0 && day && day.items.length) {
+      todayHtml = `<div class="section-title">Hoy</div><div class="card-group">` +
+        day.items.map(it => itRow(it, day.id, false)).join("") + `</div>`;
+    }
+  }
+
+  return `
+    <div class="hero">${hero}</div>
+    ${t.aptUrl ? `
+    <a class="big-btn" href="${esc(t.aptUrl)}" target="_blank" rel="noopener">
+      <span class="icon">🏠</span><span>Ir al ${esc(t.aptName || "apartamento")}<span class="sub">Abrir en Google Maps</span></span><span class="chev">›</span>
+    </a>` : `
+    <button class="big-btn" data-open-settings>
+      <span class="icon">🏠</span><span>Enlace del apartamento<span class="sub">Pega aquí el link de Google Maps</span></span><span class="chev">›</span>
+    </button>`}
+    <a class="big-btn" href="https://www.google.com/search?q=weather+london" target="_blank" rel="noopener">
+      <span class="icon">🌦️</span><span>El tiempo en Londres<span class="sub">Previsión actual</span></span><span class="chev">›</span>
+    </a>
+    <a class="big-btn" href="https://tfl.gov.uk" target="_blank" rel="noopener">
+      <span class="icon">🚇</span><span>Transport for London<span class="sub">Metro, buses y planificador</span></span><span class="chev">›</span>
+    </a>
+    ${todayHtml}`;
+}
+
+function viewItinerary() {
+  if (!state.days.length) {
+    return `<div class="empty">Aún no hay días.<br>Pon las fechas del viaje en ⚙️ para generarlos, o créalos a mano.</div>
+      <button class="add-btn" data-add-day>＋ Añadir día</button>`;
+  }
+  if (selectedDay === null || !state.days.some(d => d.id === selectedDay)) selectedDay = state.days[0].id;
+  const day = state.days.find(d => d.id === selectedDay);
+  return `
+    <div class="day-pills">
+      ${state.days.map((d, i) => `<button class="day-pill ${d.id === selectedDay ? "active" : ""}" data-day="${d.id}">${esc(d.label || "Día " + (i + 1))}</button>`).join("")}
+      <button class="day-pill" data-add-day>＋</button>
+      <button class="day-pill" data-edit-day="${day.id}">✎</button>
+    </div>
+    ${day.items.length
+      ? `<div class="card-group">${day.items.map(it => itRow(it, day.id, true)).join("")}</div>`
+      : `<div class="empty">Día sin plan todavía.</div>`}
+    <button class="add-btn" data-add-stop="${day.id}">＋ Añadir parada</button>`;
+}
+
+function itRow(it, dayId, withEdit) {
+  return `<div class="row">
+    ${it.time ? `<span class="time">${esc(it.time)}</span>` : ""}
+    <span class="grow">
+      <span class="title">${esc(it.title)}</span>
+      ${it.place ? `<div class="sub">${esc(it.place)}</div>` : ""}
+      ${it.notes ? `<div class="sub multiline">${esc(it.notes)}</div>` : ""}
+    </span>
+    ${it.maps ? `<a class="link-icon" href="${esc(it.maps)}" target="_blank" rel="noopener" title="Abrir en Maps">${mapsIcon}</a>` : ""}
+    ${withEdit ? `<button class="edit-btn" data-edit-stop="${it.id}" data-day="${dayId}">✎</button>` : ""}
+  </div>`;
+}
+
+function viewFood() {
+  return `
+    ${state.restaurants.length ? `<div class="card-group">${state.restaurants.map(r => `
+      <div class="row">
+        <span class="grow">
+          <span class="title">${esc(r.name)}</span>
+          <div class="sub">${[r.cuisine, r.zone, r.price].filter(Boolean).map(esc).join(" · ")}</div>
+          ${r.notes ? `<div class="sub multiline">${esc(r.notes)}</div>` : ""}
+        </span>
+        ${r.res ? `<span class="badge red">Reserva</span>` : ""}
+        ${r.maps ? `<a class="link-icon" href="${esc(r.maps)}" target="_blank" rel="noopener">${mapsIcon}</a>` : ""}
+        <button class="edit-btn" data-edit-rest="${r.id}">✎</button>
+      </div>`).join("")}</div>` : `<div class="empty">Guarda aquí los restaurantes que quieras probar.</div>`}
+    <button class="add-btn" data-add-rest>＋ Añadir restaurante</button>`;
+}
+
+function viewTransport() {
+  return `
+    <div class="section-title">Del aeropuerto al centro</div>
+    <details class="tr"><summary>🛬 Heathrow <span class="chev">›</span></summary><div class="body">
+      <b>Elizabeth line</b> — ~30 min al centro (Paddington, Tottenham Court Rd). La mejor relación precio/tiempo.<br>
+      <b>Heathrow Express</b> — 15 min a Paddington, más caro.<br>
+      <b>Piccadilly line</b> — ~50 min, la opción más barata.
+    </div></details>
+    <details class="tr"><summary>🛬 Gatwick <span class="chev">›</span></summary><div class="body">
+      <b>Thameslink</b> — ~30-40 min a London Bridge / St Pancras. <b>Gatwick Express</b> — ~30 min a Victoria. <b>Southern</b> — más barato, para en Victoria también.
+    </div></details>
+    <details class="tr"><summary>🛬 Stansted <span class="chev">›</span></summary><div class="body">
+      <b>Stansted Express</b> — ~45 min a Liverpool Street. También hay buses (National Express) más baratos pero lentos.
+    </div></details>
+    <details class="tr"><summary>🛬 Luton <span class="chev">›</span></summary><div class="body">
+      <b>Luton DART</b> (lanzadera) + tren a St Pancras — ~45 min total.
+    </div></details>
+    <div class="section-title">Cómo pagar</div>
+    <div class="card-group"><div class="row"><span class="grow">
+      <span class="title">Contactless = Oyster</span>
+      <div class="sub multiline">Pasa tu tarjeta o el móvil directamente en los tornos del metro y en los buses. Mismo precio que Oyster y con tope diario automático — no hace falta comprar nada. Usa siempre la misma tarjeta/dispositivo.</div>
+    </span></div></div>
+    <div class="section-title">Enlaces</div>
+    <a class="big-btn" href="https://tfl.gov.uk/maps/track/tube" target="_blank" rel="noopener"><span class="icon">🗺️</span><span>Plano del metro (TfL)<span class="chev">›</span></span></a>
+    <a class="big-btn" href="https://citymapper.com/london" target="_blank" rel="noopener"><span class="icon">📍</span><span>Citymapper Londres<span class="sub">La mejor app para moverse</span><span class="chev">›</span></span></a>
+    <div class="section-title">Mis apuntes</div>
+    ${state.notes.length ? `<div class="card-group">${state.notes.map(n => `
+      <div class="row"><span class="grow"><div class="sub multiline" style="font-size:15px;color:var(--text)">${esc(n.text)}</div></span>
+      <button class="edit-btn" data-edit-note="${n.id}">✎</button></div>`).join("")}</div>` : ""}
+    <button class="add-btn" data-add-note>＋ Añadir apunte</button>`;
+}
+
+function viewTickets() {
+  const icons = { vuelo: "✈️", hotel: "🏨", visita: "🎟️", tren: "🚄", show: "🎭", otro: "📄" };
+  return `
+    ${state.tickets.length ? `<div class="card-group">${state.tickets.map(tk => `
+      <div class="row">
+        <span style="font-size:22px">${icons[tk.type] || "📄"}</span>
+        <span class="grow">
+          <span class="title">${esc(tk.title)}</span>
+          <div class="sub">${[fmtDate(tk.date), tk.code ? "Ref: " + tk.code : "", tk.notes].filter(Boolean).map(esc).join(" · ")}</div>
+        </span>
+        ${tk.link ? `<a class="link-icon" href="${esc(tk.link)}" target="_blank" rel="noopener">🔗</a>` : ""}
+        <button class="edit-btn" data-edit-ticket="${tk.id}">✎</button>
+      </div>`).join("")}</div>` : `<div class="empty">Guarda aquí vuelos, entradas de museos, reservas…</div>`}
+    <button class="add-btn" data-add-ticket>＋ Añadir reserva</button>`;
+}
+
+function viewChecklist() {
+  const groups = [];
+  state.checklist.forEach(c => { if (!groups.includes(c.g)) groups.push(c.g); });
+  const done = state.checklist.filter(c => c.done).length;
+  return `
+    <div class="section-title">${done}/${state.checklist.length} listo${done === state.checklist.length && done ? " 🎉" : ""}</div>
+    ${groups.map(g => `
+      <div class="section-title">${esc(g)}</div>
+      <div class="card-group">${state.checklist.filter(c => c.g === g).map(c => `
+        <div class="check-row ${c.done ? "done" : ""}">
+          <button class="check-box ${c.done ? "on" : ""}" data-check="${c.id}">${c.done ? "✓" : ""}</button>
+          <span class="txt">${esc(c.text)}</span>
+          <button class="edit-btn" data-edit-check="${c.id}">✎</button>
+        </div>`).join("")}</div>`).join("")}
+    <button class="add-btn" data-add-check>＋ Añadir elemento</button>`;
+}
+
+/* ---------- Formularios modales ---------- */
+function openForm({ title, fields, values = {}, onSave, onDelete }) {
+  const root = document.getElementById("modal-root");
+  const fieldHtml = f => {
+    const v = values[f.k] ?? "";
+    if (f.type === "textarea") return `<div class="field"><label>${f.label}</label><textarea name="${f.k}" placeholder="${f.ph || ""}">${esc(v)}</textarea></div>`;
+    if (f.type === "select") return `<div class="field"><label>${f.label}</label><select name="${f.k}">${f.options.map(o => `<option value="${esc(o.v)}" ${o.v === v ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></div>`;
+    if (f.type === "switch") return `<div class="field toggle-row"><span>${f.label}</span><span class="switch"><input type="checkbox" name="${f.k}" ${v ? "checked" : ""}><span class="sl"></span></span></div>`;
+    return `<div class="field"><label>${f.label}</label><input name="${f.k}" type="${f.type || "text"}" value="${esc(v)}" placeholder="${f.ph || ""}"></div>`;
+  };
+  root.innerHTML = `
+    <div class="modal-back"><div class="modal">
+      <div class="modal-head"><h2>${esc(title)}</h2><button data-close>Cancelar</button></div>
+      <div class="modal-body">${fields.map(fieldHtml).join("")}</div>
+      <button class="save-btn">Guardar</button>
+      ${onDelete ? `<button class="del-btn">Eliminar</button>` : ""}
+    </div></div>`;
+  const close = () => { root.innerHTML = ""; };
+  root.querySelector("[data-close]").onclick = close;
+  root.querySelector(".modal-back").onclick = e => { if (e.target.classList.contains("modal-back")) close(); };
+  root.querySelector(".save-btn").onclick = () => {
+    const out = {};
+    fields.forEach(f => {
+      const el = root.querySelector(`[name="${f.k}"]`);
+      out[f.k] = f.type === "switch" ? el.checked : el.value.trim();
+    });
+    onSave(out); save(); close(); render();
+  };
+  const del = root.querySelector(".del-btn");
+  if (del) del.onclick = () => { onDelete(); save(); close(); render(); };
+}
+
+function openSettings() {
+  openForm({
+    title: "Mi viaje",
+    fields: [
+      { k: "city", label: "Destino", type: "text" },
+      { k: "start", label: "Fecha de ida", type: "date" },
+      { k: "end", label: "Fecha de vuelta", type: "date" },
+      { k: "aptName", label: "Nombre del alojamiento", type: "text", ph: "Apartamento" },
+      { k: "aptUrl", label: "Enlace de Google Maps", type: "url", ph: "https://maps.google.com/…" }
+    ],
+    values: state.trip,
+    onSave: v => {
+      const hadDates = state.trip.start && state.trip.end;
+      state.trip = v;
+      // Generar días automáticamente si no hay ninguno y hay fechas
+      if (!hadDates && v.start && v.end && !state.days.length) {
+        const s = new Date(v.start + "T00:00:00"), e = new Date(v.end + "T00:00:00");
+        let i = 1;
+        for (let d = new Date(s); d <= e && i <= 30; d.setDate(d.getDate() + 1), i++) {
+          state.days.push({ id: uid(), label: "Día " + i + " · " + d.toLocaleDateString("es-ES", { day: "numeric", month: "short" }), items: [] });
+        }
+      }
+    }
+  });
+}
+
+/* ---------- Eventos ---------- */
+function bindView(view) {
+  document.getElementById("settings-btn").onclick = openSettings;
+  view.querySelectorAll("[data-open-settings]").forEach(b => b.onclick = openSettings);
+
+  view.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.day; render(); });
+
+  const addDay = view.querySelector("[data-add-day]");
+  if (addDay) addDay.onclick = () => openForm({
+    title: "Nuevo día",
+    fields: [{ k: "label", label: "Nombre", ph: "Día 1 · 12 mar" }],
+    onSave: v => { const d = { id: uid(), label: v.label || "Día " + (state.days.length + 1), items: [] }; state.days.push(d); selectedDay = d.id; }
+  });
+
+  const editDay = view.querySelector("[data-edit-day]");
+  if (editDay) editDay.onclick = () => {
+    const d = state.days.find(x => x.id === editDay.dataset.editDay);
+    openForm({
+      title: "Editar día",
+      fields: [{ k: "label", label: "Nombre" }],
+      values: d,
+      onSave: v => { d.label = v.label; },
+      onDelete: () => { state.days = state.days.filter(x => x.id !== d.id); selectedDay = null; }
+    });
+  };
+
+  view.querySelectorAll("[data-add-stop]").forEach(b => b.onclick = () => {
+    const d = state.days.find(x => x.id === b.dataset.addStop);
+    openForm({
+      title: "Nueva parada",
+      fields: stopFields(),
+      onSave: v => { d.items.push({ id: uid(), ...v }); d.items.sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : 1); }
+    });
+  });
+
+  view.querySelectorAll("[data-edit-stop]").forEach(b => b.onclick = () => {
+    const d = state.days.find(x => x.id === b.dataset.day);
+    const it = d.items.find(x => x.id === b.dataset.editStop);
+    openForm({
+      title: "Editar parada", fields: stopFields(), values: it,
+      onSave: v => { Object.assign(it, v); d.items.sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : 1); },
+      onDelete: () => { d.items = d.items.filter(x => x.id !== it.id); }
+    });
+  });
+
+  const restFields = () => [
+    { k: "name", label: "Nombre" },
+    { k: "zone", label: "Zona", ph: "Soho, Shoreditch…" },
+    { k: "cuisine", label: "Tipo de cocina", ph: "Pub, indio, brunch…" },
+    { k: "price", label: "Precio", type: "select", options: [{ v: "", label: "—" }, { v: "£", label: "£" }, { v: "££", label: "££" }, { v: "£££", label: "£££" }] },
+    { k: "res", label: "Hay que reservar", type: "switch" },
+    { k: "maps", label: "Enlace de Maps", type: "url" },
+    { k: "notes", label: "Notas", type: "textarea", ph: "Qué pedir, horarios…" }
+  ];
+  const addRest = view.querySelector("[data-add-rest]");
+  if (addRest) addRest.onclick = () => openForm({ title: "Nuevo restaurante", fields: restFields(), onSave: v => state.restaurants.push({ id: uid(), ...v }) });
+  view.querySelectorAll("[data-edit-rest]").forEach(b => b.onclick = () => {
+    const r = state.restaurants.find(x => x.id === b.dataset.editRest);
+    openForm({ title: "Editar restaurante", fields: restFields(), values: r, onSave: v => Object.assign(r, v), onDelete: () => { state.restaurants = state.restaurants.filter(x => x.id !== r.id); } });
+  });
+
+  const noteFields = () => [{ k: "text", label: "Apunte", type: "textarea", ph: "Ej: metro más cercano al apartamento, tarjetas que llevar…" }];
+  const addNote = view.querySelector("[data-add-note]");
+  if (addNote) addNote.onclick = () => openForm({ title: "Nuevo apunte", fields: noteFields(), onSave: v => state.notes.push({ id: uid(), ...v }) });
+  view.querySelectorAll("[data-edit-note]").forEach(b => b.onclick = () => {
+    const n = state.notes.find(x => x.id === b.dataset.editNote);
+    openForm({ title: "Editar apunte", fields: noteFields(), values: n, onSave: v => Object.assign(n, v), onDelete: () => { state.notes = state.notes.filter(x => x.id !== n.id); } });
+  });
+
+  const ticketFields = () => [
+    { k: "title", label: "Nombre", ph: "Vuelo ida, British Museum…" },
+    { k: "type", label: "Tipo", type: "select", options: [{ v: "vuelo", label: "✈️ Vuelo" }, { v: "hotel", label: "🏨 Alojamiento" }, { v: "visita", label: "🎟️ Museo / visita" }, { v: "tren", label: "🚄 Tren" }, { v: "show", label: "🎭 Espectáculo" }, { v: "otro", label: "📄 Otro" }] },
+    { k: "date", label: "Fecha", type: "date" },
+    { k: "code", label: "Localizador / referencia" },
+    { k: "link", label: "Enlace", type: "url" },
+    { k: "notes", label: "Notas", type: "textarea" }
+  ];
+  const addTicket = view.querySelector("[data-add-ticket]");
+  if (addTicket) addTicket.onclick = () => openForm({ title: "Nueva reserva", fields: ticketFields(), onSave: v => state.tickets.push({ id: uid(), ...v }) });
+  view.querySelectorAll("[data-edit-ticket]").forEach(b => b.onclick = () => {
+    const tk = state.tickets.find(x => x.id === b.dataset.editTicket);
+    openForm({ title: "Editar reserva", fields: ticketFields(), values: tk, onSave: v => Object.assign(tk, v), onDelete: () => { state.tickets = state.tickets.filter(x => x.id !== tk.id); } });
+  });
+
+  view.querySelectorAll("[data-check]").forEach(b => b.onclick = () => {
+    const c = state.checklist.find(x => x.id === b.dataset.check);
+    c.done = !c.done; save(); render();
+  });
+  const checkFields = () => [
+    { k: "text", label: "Elemento" },
+    { k: "g", label: "Sección", ph: "Documentos, Ropa, Tecnología, Varios…" }
+  ];
+  const addCheck = view.querySelector("[data-add-check]");
+  if (addCheck) addCheck.onclick = () => openForm({
+    title: "Añadir a la checklist", fields: checkFields(),
+    onSave: v => state.checklist.push({ id: uid(), g: v.g || "Varios", text: v.text, done: false })
+  });
+  view.querySelectorAll("[data-edit-check]").forEach(b => b.onclick = () => {
+    const c = state.checklist.find(x => x.id === b.dataset.editCheck);
+    openForm({
+      title: "Editar elemento", fields: checkFields(), values: c,
+      onSave: v => { c.text = v.text; c.g = v.g || "Varios"; },
+      onDelete: () => { state.checklist = state.checklist.filter(x => x.id !== c.id); }
+    });
+  });
+}
+
+function stopFields() {
+  return [
+    { k: "time", label: "Hora", type: "time" },
+    { k: "title", label: "Qué", ph: "Tower Bridge, British Museum…" },
+    { k: "place", label: "Dónde / metro", ph: "Tower Hill, South Kensington…" },
+    { k: "maps", label: "Enlace de Maps", type: "url" },
+    { k: "notes", label: "Notas", type: "textarea", ph: "Entradas, duración, consejos…" }
+  ];
+}
+
+/* ---------- Service worker ---------- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+
+render();
