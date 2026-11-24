@@ -4,11 +4,13 @@
 const STORE_KEY = "londres-app-v1";
 
 const DEFAULT_DATA = {
-  trip: { city: "Londres", start: "", end: "", aptName: "Apartamento", aptUrl: "" },
+  trip: { city: "Londres", start: "", end: "", aptName: "Apartamento (Tower Court, Islington)", aptUrl: "https://www.google.com/maps/search/?api=1&query=36+Tower+Court%2C+Canonbury+Street%2C+London+N1+2US" },
   days: [],
   restaurants: [],
   tickets: [],
-  notes: [],
+  notes: [
+    { g: "", text: "Estación más cercana al apartamento: Canonbury (Overground) y Highbury & Islington (Victoria line + Overground), a unos 10-12 min andando." }
+  ],
   checklist: [
     { g: "Documentos", text: "Pasaporte / DNI", done: false },
     { g: "Documentos", text: "Tarjetas y algo de efectivo (£)", done: false },
@@ -39,6 +41,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtDate = iso => iso ? new Date(iso + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "";
 const mapsIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13M15 4v13"/></svg>`;
+
+["checklist", "notes", "days", "restaurants", "tickets"].forEach(k =>
+  state[k].forEach(item => { if (!item.id) item.id = uid(); }));
 
 /* ---------- Navegación ---------- */
 const TABS = [
