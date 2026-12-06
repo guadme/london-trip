@@ -34,6 +34,7 @@ const DEFAULT_DATA = {
       { id: "d3b", time: "12:00", title: "Natural History Museum", notes: "Hasta ~14:00 · Gratis; reservar franja gratuita si está disponible. Exposiciones especiales pueden costar", maps: mq("Natural History Museum, London") , info: "El Museo de Historia Natural (1881) es una catedral de la ciencia: su edificio de terracota está decorado con animales extintos en la fachada oeste y vivos en la este. Dentro, el esqueleto de ballena azul de 25 m ('Hope') cuelga del techo del hall. Curiosidad: el Dippy original, el diplodocus que ocupaba el hall durante 112 años, sigue de gira por el Reino Unido."},
       { id: "d3c", time: "14:00", title: "Comer" },
       { id: "d3d", time: "15:00", title: "Harrods", notes: "Grandes almacenes y escaparates · Gratis entrar", maps: mq("Harrods, London") , info: "Harrods (1849) es el almacén más famoso de Europa: 7 plantas, 330 departamentos y su propio código de vestimenta. Sus escaparates navideños y el salón egipcio son de visita obligada. Curiosidad: hasta 1914, los ascensores tenían asientos y los clientes podían pedir champán mientras compraban; hoy vende desde fajas hasta pinturas de Picasso."},
+      { id: "d3moco", time: "16:00", title: "Moco Museum", notes: "Entrada de pago (~£20); comprar online con antelación. Visita de 1-1,5 h. Está en Marble Arch, la entrada de Hyde Park", maps: mq("Moco Museum London") , info: "El Moco Museum (2024) es la sede londinense del museo de arte moderno de Ámsterdam: tres plantas junto a Marble Arch con Banksy (tiene una de las colecciones más grandes del mundo de su obra), Warhol, Basquiat, Kusama y salas de arte digital inmersivo. Curiosidad: 'moco' viene de modern & contemporary, y el edificio es una casa señorial de 1924 reconvertida."},
       { id: "d3e", time: "16:00", title: "Hyde Park", notes: "Gratis", maps: mq("Hyde Park, London") , info: "Hyde Park es el parque real más famoso: 142 hectáreas donde en 1851 se celebró la Gran Exposición dentro del Crystal Palace. El lago Serpentine lo cruza en dos. Curiosidad: en la esquina noreste está el Speakers' Corner, donde desde 1872 cualquiera puede subirse a un cajón y hablar de lo que quiera: lo hicieron Marx, Lenin y Orwell."},
       { id: "d3f", time: "17:00", title: "Winter Wonderland", notes: "Hasta ~20:00 · Entrada/reserva según sesión; atracciones aparte. ¡Reservar con antelación!", maps: mq("Winter Wonderland, Hyde Park") , info: "Winter Wonderland es el mayor evento navideño del Reino Unido: mercadillo, circo, pista de hielo gigante, norias y montañas rusas temporales en pleno Hyde Park. Curiosidad: empezó en 2007 como un pequeño mercado y hoy recibe más de 2 millones de visitantes por temporada; la entrada es gratis o de pago según la franja, así que hay que reservar antes."}
     ]},
@@ -99,7 +100,11 @@ function load() {
         if (!sd) return;
         dd.items.forEach(di => {
           const si = sd.items.find(x => x.id === di.id);
-          if (!si) return;
+          if (!si) {
+            sd.items.push(JSON.parse(JSON.stringify(di)));
+            sd.items.sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : 1);
+            return;
+          }
           if (di.info) si.info = di.info;
           if (!si.maps && di.maps) si.maps = di.maps;
         });
