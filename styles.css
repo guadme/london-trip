@@ -229,3 +229,14 @@ details.tr .body b { color: var(--text); }
   details.tr .body b { color: var(--text); }
   .day-pill { box-shadow: none; }
 }
+
+/* Paradas con info desplegable */
+.row { flex-wrap: wrap; }
+.row.expandable { cursor: pointer; }
+.info-chev { color: var(--accent); font-size: 12px; margin-left: 6px; transition: transform .2s; display: inline-block; }
+.row.open .info-chev { transform: rotate(180deg); }
+.info-body {
+  display: none; width: 100%; padding: 4px 0 6px 64px;
+  font-size: 14px; line-height: 1.5; color: var(--text); white-space: pre-line;
+}
+.row.open .info-body { display: block; }
