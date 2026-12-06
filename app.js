@@ -206,6 +206,15 @@ function viewItinerary() {
   }
   if (selectedDay === null || !state.days.some(d => d.id === selectedDay)) selectedDay = state.days[0].id;
   const day = state.days.find(d => d.id === selectedDay);
+  const places = day.items
+    .map(it => { const m = (it.maps || "").match(/query=([^&]+)/); return m ? m[1] : null; })
+    .filter(p => p && !decodeURIComponent(p).includes("Airport"))
+    .slice(0, 10);
+  const mapEmbed = places.length >= 2
+    ? `<iframe class="day-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?saddr=${places[0]}&daddr=${places.slice(1).join("+to:")}&dirflg=w&output=embed"></iframe>`
+    : places.length === 1
+      ? `<iframe class="day-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${places[0]}&output=embed"></iframe>`
+      : "";
   return `
     <div class="day-pills">
       ${state.days.map((d, i) => `<button class="day-pill ${d.id === selectedDay ? "active" : ""}" data-day="${d.id}">${esc(d.label || "Día " + (i + 1))}</button>`).join("")}
@@ -215,6 +224,7 @@ function viewItinerary() {
     ${day.items.length
       ? `<div class="card-group">${day.items.map(it => itRow(it, day.id, true)).join("")}</div>`
       : `<div class="empty">Día sin plan todavía.</div>`}
+    ${mapEmbed}
     <button class="add-btn" data-add-stop="${day.id}">＋ Añadir parada</button>`;
 }
 
