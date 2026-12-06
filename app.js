@@ -3,9 +3,66 @@
 /* ---------- Datos ---------- */
 const STORE_KEY = "londres-app-v1";
 
+const mq = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 const DEFAULT_DATA = {
-  trip: { city: "Londres", start: "", end: "", aptName: "Apartamento (Tower Court, Islington)", aptUrl: "https://www.google.com/maps/search/?api=1&query=36+Tower+Court%2C+Canonbury+Street%2C+London+N1+2US" },
-  days: [],
+  trip: { city: "Londres", start: "2026-12-27", end: "2027-01-01", aptName: "Apartamento (Tower Court, Islington)", aptUrl: "https://www.google.com/maps/search/?api=1&query=36+Tower+Court%2C+Canonbury+Street%2C+London+N1+2US" },
+  days: [
+    { id: "d1", label: "27 dic · Llegada", items: [
+      { id: "d1a", time: "11:40", title: "Llegada a Gatwick", place: "Aeropuerto de Gatwick", notes: "Después: traslado al apartamento, dejar maletas y descansar", maps: mq("Gatwick Airport") },
+      { id: "d1b", time: "15:30", title: "Trafalgar Square", notes: "Árbol de Navidad · Gratis", maps: mq("Trafalgar Square, London") },
+      { id: "d1c", time: "16:00", title: "Leicester Square Christmas Market", notes: "Gratis entrar; comida/compras aparte", maps: mq("Leicester Square, London") },
+      { id: "d1d", time: "16:30", title: "Covent Garden", notes: "Decoración navideña y mercado · Gratis entrar", maps: mq("Covent Garden, London") },
+      { id: "d1e", time: "17:15", title: "Bond Street", notes: "Luces navideñas y escaparates · Gratis", maps: mq("Bond Street, London") },
+      { id: "d1f", time: "17:45", title: "Oxford Street", notes: "Luces y paseo · Gratis", maps: mq("Oxford Street, London") },
+      { id: "d1g", time: "18:15", title: "Regent Street", notes: "Luces navideñas · Gratis", maps: mq("Regent Street, London") },
+      { id: "d1h", time: "18:45", title: "Carnaby Street", notes: "Luces y ambiente · Gratis", maps: mq("Carnaby Street, London") },
+      { id: "d1i", time: "19:30", title: "Cena por Soho o Chinatown", notes: "Chinatown: Bunsik, Bun House o Noodle Inn", maps: mq("Chinatown, London") }
+    ]},
+    { id: "d2", label: "28 dic · Monumental", items: [
+      { id: "d2a", time: "09:30", title: "Buckingham Palace", notes: "Exterior y fotos · Gratis", maps: mq("Buckingham Palace") },
+      { id: "d2b", time: "10:15", title: "St James's Park", notes: "Gratis", maps: mq("St James's Park, London") },
+      { id: "d2c", time: "11:00", title: "Westminster Abbey", notes: "Gratis por fuera; entrada de pago si visitas el interior", maps: mq("Westminster Abbey") },
+      { id: "d2d", time: "12:00", title: "Big Ben y Houses of Parliament", notes: "Fotos desde el exterior · Gratis por fuera", maps: mq("Big Ben, London") },
+      { id: "d2e", time: "12:45", title: "Westminster Bridge", notes: "Gratis", maps: mq("Westminster Bridge") },
+      { id: "d2f", time: "13:15", title: "Comer y descansar" },
+      { id: "d2g", time: "14:30", title: "London Eye", notes: "Paseo por la zona · Gratis por fuera; entrada si subes (reservar hora)", maps: mq("London Eye") },
+      { id: "d2h", time: "16:00", title: "Southbank Winter Market", notes: "Puestos junto al Támesis · Gratis entrar", maps: mq("Southbank Centre, London") },
+      { id: "d2i", time: "18:00", title: "London Eye y Parlamento iluminados", notes: "Al atardecer/noche · Gratis", maps: mq("London Eye") }
+    ]},
+    { id: "d3", label: "29 dic · Museos + Harrods", items: [
+      { id: "d3a", time: "09:30", title: "Notting Hill y Portobello Road", notes: "Gratis pasear", maps: mq("Portobello Road, London") },
+      { id: "d3b", time: "12:00", title: "Natural History Museum", notes: "Hasta ~14:00 · Gratis; reservar franja gratuita si está disponible. Exposiciones especiales pueden costar", maps: mq("Natural History Museum, London") },
+      { id: "d3c", time: "14:00", title: "Comer" },
+      { id: "d3d", time: "15:00", title: "Harrods", notes: "Grandes almacenes y escaparates · Gratis entrar", maps: mq("Harrods, London") },
+      { id: "d3e", time: "16:00", title: "Hyde Park", notes: "Gratis", maps: mq("Hyde Park, London") },
+      { id: "d3f", time: "17:00", title: "Winter Wonderland", notes: "Hasta ~20:00 · Entrada/reserva según sesión; atracciones aparte. ¡Reservar con antelación!", maps: mq("Winter Wonderland, Hyde Park") }
+    ]},
+    { id: "d4", label: "30 dic · Wembley + Camden", items: [
+      { id: "d4a", time: "09:00", title: "Salida hacia Wembley" },
+      { id: "d4b", time: "10:00", title: "Wembley Stadium Tour", notes: "Hasta ~11:30 · Entrada de pago; reservar día y hora", maps: mq("Wembley Stadium") },
+      { id: "d4c", time: "11:30", title: "Fotos, tienda y traslado a Baker Street", notes: "Gratis pasear" },
+      { id: "d4d", time: "13:00", title: "Madame Tussauds", notes: "Hasta ~15:00 · Entrada de pago; reservar hora. Se recomienda comprar online", maps: mq("Madame Tussauds, London") },
+      { id: "d4e", time: "15:00", title: "Comida/merienda" },
+      { id: "d4f", time: "16:00", title: "Camden Market", notes: "Hasta ~19:00 · Gratis entrar. Puestos a buscar: Funky Chips, The Mac Factory, Moozak's (comprobar abiertos)", maps: mq("Camden Market, London") }
+    ]},
+    { id: "d5", label: "31 dic · City + Sky Garden", items: [
+      { id: "d5a", time: "10:00", title: "British Museum", notes: "Hasta ~12:00 · Gratis; reservar franja horaria si se ofrece", maps: mq("British Museum") },
+      { id: "d5b", time: "12:30", title: "Borough Market", notes: "Hasta ~14:30 · Buscar The Big Pickle", maps: mq("Borough Market, London") },
+      { id: "d5c", time: "14:30", title: "London Bridge y paseo por la zona", notes: "Gratis", maps: mq("London Bridge") },
+      { id: "d5d", time: "15:00", title: "Tower Bridge", notes: "Cruzarlo y hacer fotos · Gratis cruzar; entrada si visitas la exposición interior", maps: mq("Tower Bridge") },
+      { id: "d5e", time: "15:45", title: "Tower of London", notes: "Exterior y alrededores · Gratis por fuera; entrada si visitas el interior", maps: mq("Tower of London") },
+      { id: "d5f", time: "16:15", title: "St Dunstan in the East", notes: "Gratis", maps: mq("St Dunstan in the East, London") },
+      { id: "d5g", time: "16:45", title: "Leadenhall Market", notes: "Gratis", maps: mq("Leadenhall Market") },
+      { id: "d5h", time: "17:30", title: "Sky Garden", notes: "¡Reserva GRATIS obligatoria! Reservar con antelación", maps: mq("Sky Garden, London") },
+      { id: "d5i", time: "22:00", title: "Nochevieja", notes: "Fuegos artificiales oficiales: comprobar venta de entradas y zonas de acceso; no se puede acceder libremente a la ribera del Támesis" }
+    ]},
+    { id: "d6", label: "1 ene · Vuelta", items: [
+      { id: "d6a", time: "09:00", title: "Desayuno y paseo por Canonbury e Islington", notes: "Gratis", maps: mq("Canonbury, London") },
+      { id: "d6b", time: "10:30", title: "Volver al apartamento y recoger maletas" },
+      { id: "d6c", time: "13:00", title: "Salida hacia Gatwick", notes: "Ajustar según tren/traslado y posibles obras del festivo", maps: mq("Gatwick Airport") },
+      { id: "d6d", time: "17:20", title: "Vuelo desde Gatwick", notes: "Fin del viaje 🛫" }
+    ]}
+  ],
   restaurants: [],
   tickets: [],
   notes: [
@@ -32,7 +89,13 @@ let state = load();
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), JSON.parse(raw));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
+      merged.trip = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA.trip)), parsed.trip || {});
+      if (!merged.days.length && DEFAULT_DATA.days.length) merged.days = JSON.parse(JSON.stringify(DEFAULT_DATA.days));
+      return merged;
+    }
   } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_DATA));
 }
