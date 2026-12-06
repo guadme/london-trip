@@ -94,6 +94,16 @@ function load() {
       const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
       merged.trip = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA.trip)), parsed.trip || {});
       if (!merged.days.length && DEFAULT_DATA.days.length) merged.days = JSON.parse(JSON.stringify(DEFAULT_DATA.days));
+      DEFAULT_DATA.days.forEach(dd => {
+        const sd = merged.days.find(x => x.id === dd.id);
+        if (!sd) return;
+        dd.items.forEach(di => {
+          const si = sd.items.find(x => x.id === di.id);
+          if (!si) return;
+          if (di.info) si.info = di.info;
+          if (!si.maps && di.maps) si.maps = di.maps;
+        });
+      });
       return merged;
     }
   } catch (e) {}
