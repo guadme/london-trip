@@ -67,7 +67,13 @@ const DEFAULT_DATA = {
       { id: "d6d", time: "17:20", title: "Vuelo desde Gatwick", notes: "Fin del viaje 🛫" }
     ]}
   ],
-  restaurants: [],
+  restaurants: [
+    { id: "r-meathead", name: "Meat Head Mexican", zone: "Camden Market", cuisine: "Mexicana · tacos de birria", price: "£", res: false, maps: mq("Meat Head Mexican, Camden Lock Place, London"), notes: "Puesto en Camden Market (West Yard) · Birria tacos y nachos · Lun-vie 11:00-18:00, fin de semana hasta 19:00 · Encaja con la cena del 28 dic" },
+    { id: "r-joejuice", name: "Joe & The Juice", zone: "Soho / Covent Garden / centro", cuisine: "Zumos, café y sándwiches", price: "£", res: false, maps: mq("Joe & The Juice, Dean Street, Soho, London"), notes: "Cadena danesa con muchas tiendas (Dean St, Broadwick St, Garrick St…) · Buen sitio para desayunar o parar a media mañana" },
+    { id: "r-junk", name: "Junk Smash Burgers", zone: "Soho / Spitalfields / Covent Garden", cuisine: "Smash burgers", price: "££", res: false, maps: mq("Junk Smash Burgers, Spitalfields, London"), notes: "Cadena parisina de smash burgers; la sede de Spitalfields está a 5 min de Borough Market (31 dic) · Sin reserva, walk-in" },
+    { id: "r-krispy", name: "Krispy Kreme", zone: "Varias zonas", cuisine: "Donuts", price: "£", res: false, maps: mq("Krispy Kreme London"), notes: "Donuts · Tiendas repartidas por todo Londres; capricho rápido entre paradas" },
+    { id: "r-swissbutter", name: "Swiss Butter", zone: "South Kensington / Holborn", cuisine: "Steakhouse", price: "££", res: false, maps: mq("Swiss Butter, 128 Gloucester Road, London"), notes: "Carne con su salsa secreta de mantequilla · La sede de Gloucester Road está junto al NHM: cena del 30 dic · Suele haber cola, ir pronto" }
+  ],
   tickets: [
     { id: "tk-nhm", title: "Natural History Museum · Admission", type: "visita", date: "2026-12-30", code: "8311333", link: "tickets/nhm-admission-2026-12-30.pdf", notes: "15:45 · Adult - Free x 2 · Ref 1001401807012053389 · South Kensington" }
   ],
@@ -127,9 +133,11 @@ function load() {
         });
         sd.items.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
       });
-      merged.tickets = merged.tickets || [];
-      DEFAULT_DATA.tickets.forEach(dt => {
-        if (!merged.tickets.some(t => t.id === dt.id)) merged.tickets.push(JSON.parse(JSON.stringify(dt)));
+      ["tickets", "restaurants"].forEach(k => {
+        merged[k] = merged[k] || [];
+        DEFAULT_DATA[k].forEach(d => {
+          if (!merged[k].some(x => x.id === d.id)) merged[k].push(JSON.parse(JSON.stringify(d)));
+        });
       });
       merged.schema = DEFAULT_DATA.schema;
       return merged;
