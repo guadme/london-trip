@@ -5,6 +5,7 @@ const STORE_KEY = "londres-app-v1";
 
 const mq = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 const DEFAULT_DATA = {
+  schema: 2,
   trip: { city: "Londres", start: "2026-12-27", end: "2027-01-01", aptName: "Apartamento (Tower Court, Islington)", aptUrl: "https://www.google.com/maps/search/?api=1&query=36+Tower+Court%2C+Canonbury+Street%2C+London+N1+2US" },
   days: [
     { id: "d1", label: "27 dic · Llegada", items: [
@@ -18,7 +19,7 @@ const DEFAULT_DATA = {
       { id: "d1h", time: "18:45", title: "Carnaby Street", notes: "Luces y ambiente · Gratis", maps: mq("Carnaby Street, London") , info: "Carnaby Street fue el epicentro del Swinging London de los 60: aquí compraban los Beatles, los Rolling Stones y The Who. Hoy sigue siendo una zona de moda independiente y sus luces navideñas suelen tener temática original cada año. Curiosidad: el nombre viene de una casa del siglo XVII llamada Karnaby House, mucho antes de la fama mod."},
       { id: "d1i", time: "19:30", title: "Cena por Soho o Chinatown", notes: "Chinatown: Bunsik, Bun House o Noodle Inn", maps: mq("Chinatown, London") , info: "Soho y Chinatown son el centro neurálgico de la noche londinense. Chinatown se instaló en esta zona en los años 70 (antes la comunidad china vivía en Limehouse, en los docks) y sus faroles rojos y puertas ceremoniales son de la década de 2000. Consejo: Bun House es famoso por sus bao buns de nata a la plancha; en Noodle Inn, los fideos biang biang estirados a mano."}
     ]},
-    { id: "d2", label: "28 dic · Monumental", items: [
+    { id: "d2", label: "28 dic · Monumental + Camden", items: [
       { id: "d2a", time: "09:30", title: "Buckingham Palace", notes: "Exterior y fotos · Gratis", maps: mq("Buckingham Palace") , info: "Residencia oficial de la monarquía desde 1837. Tiene 775 habitaciones y el jardín privado más grande de Londres. La bandera indica si el rey está dentro: ondean la Royal Standard (está) o la Union Jack (no está). Curiosidad: el cambio de guardia se hace desde 1660 y los soldados llevan sus uniformes de oso desde la batalla de Waterloo."},
       { id: "d2b", time: "10:15", title: "St James's Park", notes: "Gratis", maps: mq("St James's Park, London") , info: "El parque real más antiguo de Londres y quizá el más bonito: lago con pelícanos (los primeros llegaron de regalo del embajador ruso en 1664), vistas al palacio y ardillas que comen de la mano. Curiosidad: fue aquí donde Enrique VIII cazaba ciervos y donde se celebraron los primeros fuegos artificiales de Inglaterra."},
       { id: "d2c", time: "11:00", title: "Westminster Abbey", notes: "Gratis por fuera; entrada de pago si visitas el interior", maps: mq("Westminster Abbey") , info: "La abadía (1065) es donde se coronan los monarcas ingleses desde Guillermo el Conquistador en 1066, y donde se casó William y Kate en 2011. En la Esquina de los Poetas descansan Dickens, Chaucer y Darwin. Curiosidad: la silla de coronación tiene 700 años y hasta 1996 incorporaba la 'Piedra del Destino' de los reyes escoceses."},
@@ -27,24 +28,26 @@ const DEFAULT_DATA = {
       { id: "d2f", time: "13:15", title: "Comer y descansar" },
       { id: "d2g", time: "14:30", title: "London Eye", notes: "Paseo por la zona · Gratis por fuera; entrada si subes (reservar hora)", maps: mq("London Eye") , info: "El London Eye mide 135 m y fue la noria más alta del mundo cuando abrió en el año 2000 (los londinenses la llamaron 'the wheel'). Sus 32 cápsulas representan los 32 distritos de Londres; la número 13 no existe por superstición. Curiosidad: una vuelta completa dura 30 minutos y nunca se detiene para subir pasajeros (rota a solo 26 cm/s)."},
       { id: "d2h", time: "16:00", title: "Southbank Winter Market", notes: "Puestos junto al Támesis · Gratis entrar", maps: mq("Southbank Centre, London") , info: "Southbank Centre es el mayor complejo de artes de Europa, construido para el Festival de Gran Bretaña de 1951. En invierno, el paseo junto al Támesis se llena de puestos de comida caliente, chocolate y regalos, con el skyline iluminado enfrente. Curiosidad: el paseo ribereño (Queen's Walk) sigue la ruta que hacían en barco las procesiones reales hacia la Torre."},
-      { id: "d2i", time: "18:00", title: "London Eye y Parlamento iluminados", notes: "Al atardecer/noche · Gratis", maps: mq("London Eye") , info: "De noche, el London Eye se ilumina con colores que celebran efemérides (rojo en Nochevieja, azul por eventos reales...). El Palacio de Westminster proyecta una luz en su torre cuando hay sesión. Curiosidad: en Nochevieja, la noria es el centro de los famosos fuegos artificiales de Londres: cada año se lanzan unas 12.000 pirotecnias en 12 minutos."}
+      { id: "d2i", time: "18:00", title: "London Eye y Parlamento iluminados", notes: "Al atardecer/noche · Gratis", maps: mq("London Eye") , info: "De noche, el London Eye se ilumina con colores que celebran efemérides (rojo en Nochevieja, azul por eventos reales...). El Palacio de Westminster proyecta una luz en su torre cuando hay sesión. Curiosidad: en Nochevieja, la noria es el centro de los famosos fuegos artificiales de Londres: cada año se lanzan unas 12.000 pirotecnias en 12 minutos."},
+      { id: "d4f", time: "19:00", title: "Camden Market y cena", notes: "Cena en los food halls (hasta ~23:00) · Gratis entrar. Desde el London Eye ~25 min (Waterloo → Camden Town, Northern)", maps: mq("Camden Market, London") , info: "Camden Market es en realidad un conjunto de mercados dentro de los antiguos establos y almacenes del canal Regent's Canal, donde se descargaban los barcos de carbón. Desde los 70 es la cuna de las tribus urbanas londinenses: punks, góticos, mods. Curiosidad: Amy Winehouse vivió y actuó en Camden; hay una estatua suya en el mercado de Stables."}
     ]},
-    { id: "d3", label: "29 dic · Museos + Harrods", items: [
-      { id: "d3a", time: "09:30", title: "Notting Hill y Portobello Road", notes: "Gratis pasear", maps: mq("Portobello Road, London") , info: "Notting Hill era un barrio de moda bohemio famoso por el mercadillo de antigüedades de Portobello Road, activo desde el siglo XIX y el mayor de antigüedades del mundo (sábados, el día grande). La película Notting Hill (1999) disparó la fama de sus casas de colores. Curiosidad: la librería azul de la película sigue existiendo en el número 13 de Blenheim Crescent."},
-      { id: "d3b", time: "12:00", title: "Natural History Museum", notes: "Hasta ~14:00 · Gratis; reservar franja gratuita si está disponible. Exposiciones especiales pueden costar", maps: mq("Natural History Museum, London") , info: "El Museo de Historia Natural (1881) es una catedral de la ciencia: su edificio de terracota está decorado con animales extintos en la fachada oeste y vivos en la este. Dentro, el esqueleto de ballena azul de 25 m ('Hope') cuelga del techo del hall. Curiosidad: el Dippy original, el diplodocus que ocupaba el hall durante 112 años, sigue de gira por el Reino Unido."},
-      { id: "d3c", time: "14:00", title: "Comer" },
-      { id: "d3d", time: "15:00", title: "Harrods", notes: "Grandes almacenes y escaparates · Gratis entrar", maps: mq("Harrods, London") , info: "Harrods (1849) es el almacén más famoso de Europa: 7 plantas, 330 departamentos y su propio código de vestimenta. Sus escaparates navideños y el salón egipcio son de visita obligada. Curiosidad: hasta 1914, los ascensores tenían asientos y los clientes podían pedir champán mientras compraban; hoy vende desde fajas hasta pinturas de Picasso."},
-      { id: "d3moco", time: "16:00", title: "Moco Museum", notes: "Entrada de pago (~£20); comprar online con antelación. Visita de 1-1,5 h. Está en Marble Arch, la entrada de Hyde Park", maps: mq("Moco Museum London") , info: "El Moco Museum (2024) es la sede londinense del museo de arte moderno de Ámsterdam: tres plantas junto a Marble Arch con Banksy (tiene una de las colecciones más grandes del mundo de su obra), Warhol, Basquiat, Kusama y salas de arte digital inmersivo. Curiosidad: 'moco' viene de modern & contemporary, y el edificio es una casa señorial de 1924 reconvertida."},
-      { id: "d3e", time: "16:00", title: "Hyde Park", notes: "Gratis", maps: mq("Hyde Park, London") , info: "Hyde Park es el parque real más famoso: 142 hectáreas donde en 1851 se celebró la Gran Exposición dentro del Crystal Palace. El lago Serpentine lo cruza en dos. Curiosidad: en la esquina noreste está el Speakers' Corner, donde desde 1872 cualquiera puede subirse a un cajón y hablar de lo que quiera: lo hicieron Marx, Lenin y Orwell."},
+    { id: "d3", label: "29 dic · Notting Hill + Harrods + Moco", items: [
+      { id: "d3a", time: "09:30", title: "Notting Hill y Portobello Road", notes: "Casas de colores y librería · Martes: mercado parcial, sin antigüedades (solo vie/sáb) · Gratis", maps: mq("Portobello Road, London") , info: "Notting Hill era un barrio de moda bohemio famoso por el mercadillo de antigüedades de Portobello Road, activo desde el siglo XIX y el mayor de antigüedades del mundo (sábados, el día grande). La película Notting Hill (1999) disparó la fama de sus casas de colores. Curiosidad: la librería azul de la película sigue existiendo en el número 13 de Blenheim Crescent."},
+      { id: "d3d", time: "11:00", title: "Harrods", notes: "Grandes almacenes y escaparates · Abre 10:00-21:00 · Gratis entrar", maps: mq("Harrods, London") , info: "Harrods (1849) es el almacén más famoso de Europa: 7 plantas, 330 departamentos y su propio código de vestimenta. Sus escaparates navideños y el salón egipcio son de visita obligada. Curiosidad: hasta 1914, los ascensores tenían asientos y los clientes podían pedir champán mientras compraban; hoy vende desde fajas hasta pinturas de Picasso."},
+      { id: "d3c", time: "12:45", title: "Comer por Knightsbridge o South Ken" },
+      { id: "d3e", time: "14:15", title: "Hyde Park", notes: "Paseo de Hyde Park Corner a Marble Arch: Serpentine y Speakers' Corner · Gratis", maps: mq("Hyde Park, London") , info: "Hyde Park es el parque real más famoso: 142 hectáreas donde en 1851 se celebró la Gran Exposición dentro del Crystal Palace. El lago Serpentine lo cruza en dos. Curiosidad: en la esquina noreste está el Speakers' Corner, donde desde 1872 cualquiera puede subirse a un cajón y hablar de lo que quiera: lo hicieron Marx, Lenin y Orwell."},
+      { id: "d3moco", time: "15:15", title: "Moco Museum", notes: "Entrada de pago (~£20); reservar 15:15 online. Visita de 1-1,5 h. Marble Arch, esquina NE de Hyde Park", maps: mq("Moco Museum London") , info: "El Moco Museum (2024) es la sede londinense del museo de arte moderno de Ámsterdam: tres plantas junto a Marble Arch con Banksy (tiene una de las colecciones más grandes del mundo de su obra), Warhol, Basquiat, Kusama y salas de arte digital inmersivo. Curiosidad: 'moco' viene de modern & contemporary, y el edificio es una casa señorial de 1924 reconvertida."},
       { id: "d3f", time: "17:00", title: "Winter Wonderland", notes: "Hasta ~20:00 · Entrada/reserva según sesión; atracciones aparte. ¡Reservar con antelación!", maps: mq("Winter Wonderland, Hyde Park") , info: "Winter Wonderland es el mayor evento navideño del Reino Unido: mercadillo, circo, pista de hielo gigante, norias y montañas rusas temporales en pleno Hyde Park. Curiosidad: empezó en 2007 como un pequeño mercado y hoy recibe más de 2 millones de visitantes por temporada; la entrada es gratis o de pago según la franja, así que hay que reservar antes."}
     ]},
-    { id: "d4", label: "30 dic · Wembley + Camden", items: [
+    { id: "d4", label: "30 dic · Wembley + Tussauds + NHM", items: [
       { id: "d4a", time: "09:00", title: "Salida hacia Wembley" },
       { id: "d4b", time: "10:00", title: "Wembley Stadium Tour", notes: "Hasta ~11:30 · Entrada de pago; reservar día y hora", maps: mq("Wembley Stadium") , info: "Wembley es el estadio más grande de Reino Unido (90.000 asientos) y el segundo de Europa. Su arco de 133 m se ve a kilómetros y se ilumina por la noche. El tour baja al vestuario de Inglaterra y sube la Copa FA a la zona de trofeos. Curiosidad: el estadio nuevo (2007) se construyó sobre el legendario estadio antiguo de 1923, escenario del único Mundial ganado por Inglaterra (1966)."},
-      { id: "d4c", time: "11:30", title: "Fotos, tienda y traslado a Baker Street", notes: "Gratis pasear" , info: "Baker Street es famosa por un detective que nunca existió: Sherlock Holmes. Su 'casa' está en el 221B, hoy un museo (de pago) con recreación victoriana. Curiosidad: cuando Conan Doyle escribió las novelas, el número 221 de Baker Street no existía en la vida real. En el metro de Baker Street, los azulejos tienen siluetas de Sherlock."},
+      { id: "d4c", time: "11:30", title: "Fotos, tienda y traslado a Baker Street", notes: "Jubilee desde Wembley Park, ~13 min · Gratis pasear" , info: "Baker Street es famosa por un detective que nunca existió: Sherlock Holmes. Su 'casa' está en el 221B, hoy un museo (de pago) con recreación victoriana. Curiosidad: cuando Conan Doyle escribió las novelas, el número 221 de Baker Street no existía en la vida real. En el metro de Baker Street, los azulejos tienen siluetas de Sherlock."},
+      { id: "d4e", time: "12:15", title: "Comer por Baker Street" },
       { id: "d4d", time: "13:00", title: "Madame Tussauds", notes: "Hasta ~15:00 · Entrada de pago; reservar hora. Se recomienda comprar online", maps: mq("Madame Tussauds, London") , info: "Madame Tussaud abrió su primer museo de cera en Londres en 1835; la propia Marie Tussaud hizo máscaras mortuorias de guillotinados en la Revolución Francesa. Hoy hay figuras de la realeza, futbolistas, Marvel y Taylor Swift. Curiosidad: las figuras se miden con más de 200 medidas y cada una tarda unos 6 meses en construirse."},
-      { id: "d4e", time: "15:00", title: "Comida/merienda" },
-      { id: "d4f", time: "16:00", title: "Camden Market", notes: "Hasta ~19:00 · Gratis entrar. Puestos a buscar: Funky Chips, The Mac Factory, Moozak's (comprobar abiertos)", maps: mq("Camden Market, London") , info: "Camden Market es en realidad un conjunto de mercados dentro de los antiguos establos y almacenes del canal Regent's Canal, donde se descargaban los barcos de carbón. Desde los 70 es la cuna de las tribus urbanas londinenses: punks, góticos, mods. Curiosidad: Amy Winehouse vivió y actuó en Camden; hay una estatua suya en el mercado de Stables."}
+      { id: "d4g", time: "15:00", title: "Traslado a South Kensington", notes: "Circle line desde Baker Street, ~20 min · Entrar al museo por Exhibition Road" },
+      { id: "d3b", time: "15:30", title: "Natural History Museum", notes: "Hasta ~17:30 · Gratis; última entrada 17:30, cierra 17:50. Entrada por Exhibition Road", maps: mq("Natural History Museum, London") , info: "El Museo de Historia Natural (1881) es una catedral de la ciencia: su edificio de terracota está decorado con animales extintos en la fachada oeste y vivos en la este. Dentro, el esqueleto de ballena azul de 25 m ('Hope') cuelga del techo del hall. Curiosidad: el Dippy original, el diplodocus que ocupaba el hall durante 112 años, sigue de gira por el Reino Unido."},
+      { id: "d4h", time: "18:00", title: "Cena por South Kensington / Brompton Road" }
     ]},
     { id: "d5", label: "31 dic · City + Sky Garden", items: [
       { id: "d5a", time: "10:00", title: "British Museum", notes: "Hasta ~12:00 · Gratis; reservar franja horaria si se ofrece", maps: mq("British Museum") , info: "El British Museum (1759) fue el primer museo público nacional del mundo y alberga 8 millones de objetos. Imprescindibles: la Piedra de Rosetta (clave para descifrar los jeroglíficos), los frisos del Partenón y las momias egipcias. Curiosidad: el juego real de Ur que hay aquí tiene 4.500 años y es uno de los juegos de mesa más antiguos que existen."},
@@ -95,20 +98,34 @@ function load() {
       const merged = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
       merged.trip = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA.trip)), parsed.trip || {});
       if (!merged.days.length && DEFAULT_DATA.days.length) merged.days = JSON.parse(JSON.stringify(DEFAULT_DATA.days));
+      // Una parada que cambia de día en los datos por defecto se quita del día antiguo
+      const home = {};
+      DEFAULT_DATA.days.forEach(dd => dd.items.forEach(di => { home[di.id] = dd.id; }));
+      merged.days.forEach(sd => {
+        sd.items = sd.items.filter(it => !home[it.id] || home[it.id] === sd.id);
+      });
       DEFAULT_DATA.days.forEach(dd => {
         const sd = merged.days.find(x => x.id === dd.id);
         if (!sd) return;
+        if (dd.label) sd.label = dd.label;
         dd.items.forEach(di => {
           const si = sd.items.find(x => x.id === di.id);
           if (!si) {
             sd.items.push(JSON.parse(JSON.stringify(di)));
-            sd.items.sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : 1);
             return;
           }
           if (di.info) si.info = di.info;
           if (!si.maps && di.maps) si.maps = di.maps;
+          // Al cambiar de versión los horarios y notas del plan por defecto manda el código
+          if (parsed.schema !== DEFAULT_DATA.schema) {
+            ["time", "title", "place", "notes", "maps"].forEach(k => {
+              if (di[k] === undefined) delete si[k]; else si[k] = di[k];
+            });
+          }
         });
+        sd.items.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
       });
+      merged.schema = DEFAULT_DATA.schema;
       return merged;
     }
   } catch (e) {}
@@ -422,7 +439,7 @@ function bindView(view) {
     openForm({
       title: "Nueva parada",
       fields: stopFields(),
-      onSave: v => { d.items.push({ id: uid(), ...v }); d.items.sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : 1); }
+      onSave: v => { d.items.push({ id: uid(), ...v }); d.items.sort((a, b) => (a.time || "99").localeCompare(b.time || "99")); }
     });
   });
 
@@ -431,7 +448,7 @@ function bindView(view) {
     const it = d.items.find(x => x.id === b.dataset.editStop);
     openForm({
       title: "Editar parada", fields: stopFields(), values: it,
-      onSave: v => { Object.assign(it, v); d.items.sort((a, b) => (a.time || "99") < (b.time || "99") ? -1 : 1); },
+      onSave: v => { Object.assign(it, v); d.items.sort((a, b) => (a.time || "99").localeCompare(b.time || "99")); },
       onDelete: () => { d.items = d.items.filter(x => x.id !== it.id); }
     });
   });
