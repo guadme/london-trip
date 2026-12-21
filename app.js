@@ -150,6 +150,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtDate = iso => iso ? new Date(iso + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "";
 const mapsIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13M15 4v13"/></svg>`;
+const gearIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+const skyline = `<svg class="hero-art" viewBox="0 0 360 110" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 110V54h16v56M20 54V40h20v14M26 40l4-14 4 14"/><circle cx="88" cy="78" r="28"/><path d="M88 50v56M60 78h56M88 78 74 110M88 78l14 32"/><path d="M142 110 152 34l10 76z"/><path d="M192 110V70h16v40M216 110V70h16v40M192 88h40M200 70q12-20 24 0"/><path d="M252 110V88h18v22M278 110V76h14v34M298 110V94h16v16"/><path d="M0 110h360"/></svg>`;
 
 ["checklist", "notes", "days", "restaurants", "tickets"].forEach(k =>
   state[k].forEach(item => { if (!item.id) item.id = uid(); }));
@@ -185,25 +187,34 @@ function render() {
 /* ---------- Vistas ---------- */
 function viewHome() {
   const t = state.trip;
-  let hero;
   const today = new Date(); today.setHours(0, 0, 0, 0);
+  const stops = state.days.reduce((n, d) => n + d.items.length, 0);
+  const done = state.checklist.filter(c => c.done).length;
+  let big = esc(t.city || "Tu viaje"), small = "Pon las fechas en Ajustes", dates = "";
   if (t.start) {
     const s = new Date(t.start + "T00:00:00");
     const e = t.end ? new Date(t.end + "T00:00:00") : s;
+    const total = Math.round((e - s) / 86400000) + 1;
     const diff = Math.round((s - today) / 86400000);
     if (diff > 0) {
-      hero = `<div class="count">${diff} día${diff === 1 ? "" : "s"}</div><div class="label">para ${esc(t.city)}</div>`;
+      big = diff;
+      small = diff === 1 ? "día para el viaje" : "días para el viaje";
     } else if (today <= e) {
-      const n = Math.round((today - s) / 86400000) + 1;
-      const total = Math.round((e - s) / 86400000) + 1;
-      hero = `<div class="count">Día ${n} / ${total}</div><div class="label">Estás en ${esc(t.city)} 🇬🇧</div>`;
+      big = "Día " + (Math.round((today - s) / 86400000) + 1);
+      small = "de " + total + " · estás en " + esc(t.city);
     } else {
-      hero = `<div class="count">${esc(t.city)}</div><div class="label">Viaje del ${fmtDate(t.start)} al ${fmtDate(t.end)}</div>`;
+      small = "Viaje terminado";
     }
-    hero += `<div class="dates">${fmtDate(t.start)}${t.end ? " → " + fmtDate(t.end) : ""}</div>`;
-  } else {
-    hero = `<div class="count">${esc(t.city)}</div><div class="label">Toca ⚙️ para poner las fechas del viaje</div>`;
+    dates = fmtDate(t.start) + (t.end ? " → " + fmtDate(t.end) : "") + " · " + total + (total === 1 ? " día" : " días");
   }
+
+  const subs = {
+    itinerary: state.days.length + (state.days.length === 1 ? " día" : " días"),
+    food: state.restaurants.length + (state.restaurants.length === 1 ? " sitio" : " sitios"),
+    transport: "Metro y aeropuertos",
+    tickets: state.tickets.length + (state.tickets.length === 1 ? " reserva" : " reservas"),
+    checklist: done + " de " + state.checklist.length
+  };
 
   // Plan de hoy si estamos de viaje
   let todayHtml = "";
@@ -212,26 +223,67 @@ function viewHome() {
     const idx = Math.round((today - s) / 86400000);
     const day = state.days[idx];
     if (idx >= 0 && day && day.items.length) {
-      todayHtml = `<div class="section-title">Hoy</div><div class="card-group">` +
-        day.items.map(it => itRow(it, day.id, false)).join("") + `</div>`;
+      todayHtml = `<div class="section-head"><div class="section-title">Hoy</div><button class="section-link" data-goto="itinerary">Ver todo ›</button></div>
+        <div class="card-group">${day.items.map(it => itRow(it, day.id, false)).join("")}</div>`;
     }
   }
 
   return `
-    <div class="hero">${hero}</div>
-    ${t.aptUrl ? `
-    <a class="big-btn" href="${esc(t.aptUrl)}" target="_blank" rel="noopener">
-      <span class="icon">🏠</span><span>Ir al ${esc(t.aptName || "apartamento")}<span class="sub">Abrir en Google Maps</span></span><span class="chev">›</span>
-    </a>` : `
-    <button class="big-btn" data-open-settings>
-      <span class="icon">🏠</span><span>Enlace del apartamento<span class="sub">Pega aquí el link de Google Maps</span></span><span class="chev">›</span>
-    </button>`}
-    <a class="big-btn" href="https://www.google.com/search?q=weather+london" target="_blank" rel="noopener">
-      <span class="icon">🌦️</span><span>El tiempo en Londres<span class="sub">Previsión actual</span></span><span class="chev">›</span>
-    </a>
-    <a class="big-btn" href="https://tfl.gov.uk" target="_blank" rel="noopener">
-      <span class="icon">🚇</span><span>Transport for London<span class="sub">Metro, buses y planificador</span></span><span class="chev">›</span>
-    </a>
+    <section class="hero">
+      ${skyline}
+      <div class="hero-body">
+        <div class="hero-eyebrow"><span class="dot"></span>${esc(t.city || "Tu viaje")}</div>
+        <div class="hero-count">${big}</div>
+        <div class="hero-label">${small}</div>
+        ${dates ? `<div class="hero-dates">${dates}</div>` : ""}
+        <div class="chips">
+          <span class="chip">${state.days.length} días</span>
+          <span class="chip">${stops} paradas</span>
+          <span class="chip">Checklist ${done}/${state.checklist.length}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title">Secciones</div>
+    <div class="grid-panel">
+      ${TABS.filter(tb => tb.id !== "home").map(tb => `
+      <button class="tile" data-goto="${tb.id}">
+        <span class="tile-ico">${tb.icon}</span>
+        <span class="tile-label">${tb.label}</span>
+        <span class="tile-sub">${esc(subs[tb.id] || "")}</span>
+      </button>`).join("")}
+      <button class="tile" data-open-settings>
+        <span class="tile-ico">${gearIcon}</span>
+        <span class="tile-label">Ajustes</span>
+        <span class="tile-sub">Fechas y alojamiento</span>
+      </button>
+    </div>
+
+    <div class="section-title">Atajos</div>
+    <div class="panel">
+      ${t.aptUrl ? `
+      <a class="panel-row" href="${esc(t.aptUrl)}" target="_blank" rel="noopener">
+        <span class="panel-ico">🏠</span>
+        <span class="panel-txt"><b>${esc(t.aptName || "Apartamento")}</b><small>Abrir en Google Maps</small></span>
+        <span class="chev">›</span>
+      </a>` : `
+      <button class="panel-row" data-open-settings>
+        <span class="panel-ico">🏠</span>
+        <span class="panel-txt"><b>Enlace del apartamento</b><small>Pega aquí el link de Google Maps</small></span>
+        <span class="chev">›</span>
+      </button>`}
+      <a class="panel-row" href="https://www.google.com/search?q=weather+london" target="_blank" rel="noopener">
+        <span class="panel-ico">🌦️</span>
+        <span class="panel-txt"><b>El tiempo en Londres</b><small>Previsión actual</small></span>
+        <span class="chev">›</span>
+      </a>
+      <a class="panel-row" href="https://tfl.gov.uk" target="_blank" rel="noopener">
+        <span class="panel-ico">🚇</span>
+        <span class="panel-txt"><b>Transport for London</b><small>Metro, buses y planificador</small></span>
+        <span class="chev">›</span>
+      </a>
+    </div>
+
     ${todayHtml}`;
 }
 
@@ -421,6 +473,7 @@ function openSettings() {
 function bindView(view) {
   document.getElementById("settings-btn").onclick = openSettings;
   view.querySelectorAll("[data-open-settings]").forEach(b => b.onclick = openSettings);
+  view.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { currentTab = b.dataset.goto; render(); });
 
   view.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.day; render(); });
 
