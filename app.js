@@ -5,7 +5,7 @@ const STORE_KEY = "londres-app-v1";
 
 const mq = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 const DEFAULT_DATA = {
-  schema: 2,
+  schema: 3,
   trip: { city: "Londres", start: "2026-12-27", end: "2027-01-01", aptName: "Apartamento (Tower Court, Islington)", aptUrl: "https://www.google.com/maps/search/?api=1&query=36+Tower+Court%2C+Canonbury+Street%2C+London+N1+2US" },
   days: [
     { id: "d1", label: "27 dic · Llegada", items: [
@@ -46,7 +46,7 @@ const DEFAULT_DATA = {
       { id: "d4e", time: "12:15", title: "Comer por Baker Street" },
       { id: "d4d", time: "13:00", title: "Madame Tussauds", notes: "Hasta ~15:00 · Entrada de pago; reservar hora. Se recomienda comprar online", maps: mq("Madame Tussauds, London") , info: "Madame Tussaud abrió su primer museo de cera en Londres en 1835; la propia Marie Tussaud hizo máscaras mortuorias de guillotinados en la Revolución Francesa. Hoy hay figuras de la realeza, futbolistas, Marvel y Taylor Swift. Curiosidad: las figuras se miden con más de 200 medidas y cada una tarda unos 6 meses en construirse."},
       { id: "d4g", time: "15:00", title: "Traslado a South Kensington", notes: "Circle line desde Baker Street, ~20 min · Entrar al museo por Exhibition Road" },
-      { id: "d3b", time: "15:30", title: "Natural History Museum", notes: "Hasta ~17:30 · Gratis; última entrada 17:30, cierra 17:50. Entrada por Exhibition Road", maps: mq("Natural History Museum, London") , info: "El Museo de Historia Natural (1881) es una catedral de la ciencia: su edificio de terracota está decorado con animales extintos en la fachada oeste y vivos en la este. Dentro, el esqueleto de ballena azul de 25 m ('Hope') cuelga del techo del hall. Curiosidad: el Dippy original, el diplodocus que ocupaba el hall durante 112 años, sigue de gira por el Reino Unido."},
+      { id: "d3b", time: "15:45", title: "Natural History Museum", notes: "Hasta ~17:30 · Reserva 15:45 (Order 8311333) · Última entrada 17:30, cierra 17:50. Entrada por Exhibition Road", maps: mq("Natural History Museum, London") , info: "El Museo de Historia Natural (1881) es una catedral de la ciencia: su edificio de terracota está decorado con animales extintos en la fachada oeste y vivos en la este. Dentro, el esqueleto de ballena azul de 25 m ('Hope') cuelga del techo del hall. Curiosidad: el Dippy original, el diplodocus que ocupaba el hall durante 112 años, sigue de gira por el Reino Unido."},
       { id: "d4h", time: "18:00", title: "Cena por South Kensington / Brompton Road" }
     ]},
     { id: "d5", label: "31 dic · City + Sky Garden", items: [
@@ -68,7 +68,9 @@ const DEFAULT_DATA = {
     ]}
   ],
   restaurants: [],
-  tickets: [],
+  tickets: [
+    { id: "tk-nhm", title: "Natural History Museum · Admission", type: "visita", date: "2026-12-30", code: "8311333", link: "tickets/nhm-admission-2026-12-30.pdf", notes: "15:45 · Adult - Free x 2 · Ref 1001401807012053389 · South Kensington" }
+  ],
   notes: [
     { g: "", text: "Estación más cercana al apartamento: Canonbury (Overground) y Highbury & Islington (Victoria line + Overground), a unos 10-12 min andando." }
   ],
@@ -124,6 +126,10 @@ function load() {
           }
         });
         sd.items.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+      });
+      merged.tickets = merged.tickets || [];
+      DEFAULT_DATA.tickets.forEach(dt => {
+        if (!merged.tickets.some(t => t.id === dt.id)) merged.tickets.push(JSON.parse(JSON.stringify(dt)));
       });
       merged.schema = DEFAULT_DATA.schema;
       return merged;
