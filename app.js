@@ -150,6 +150,21 @@ function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtDate = iso => iso ? new Date(iso + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "";
+const FLIGHT_DEPARTURE = new Date("2026-12-27T10:05:00+01:00");
+function countdownText(target) {
+  let ms = target - new Date();
+  if (ms < 0) ms = 0;
+  const d = Math.floor(ms / 86400000);
+  const h = Math.floor(ms / 3600000) % 24;
+  const m = Math.floor(ms / 60000) % 60;
+  const s = Math.floor(ms / 1000) % 60;
+  const pad = n => String(n).padStart(2, "0");
+  return `${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+}
+setInterval(() => {
+  const el = document.getElementById("countdown");
+  if (el) el.textContent = countdownText(FLIGHT_DEPARTURE);
+}, 1000);
 const mapsIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13M15 4v13"/></svg>`;
 const gearIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
 const skyline = `<svg class="hero-art" viewBox="0 0 360 110" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 110V54h16v56M20 54V40h20v14M26 40l4-14 4 14"/><circle cx="88" cy="78" r="28"/><path d="M88 50v56M60 78h56M88 78 74 110M88 78l14 32"/><path d="M142 110 152 34l10 76z"/><path d="M192 110V70h16v40M216 110V70h16v40M192 88h40M200 70q12-20 24 0"/><path d="M252 110V88h18v22M278 110V76h14v34M298 110V94h16v16"/><path d="M0 110h360"/></svg>`;
@@ -198,8 +213,8 @@ function viewHome() {
     const total = Math.round((e - s) / 86400000) + 1;
     const diff = Math.round((s - today) / 86400000);
     if (diff > 0) {
-      big = diff;
-      small = diff === 1 ? "día para el viaje" : "días para el viaje";
+      big = `<span id="countdown">${countdownText(FLIGHT_DEPARTURE)}</span>`;
+      small = "para el vuelo · 27 dic 10:05";
     } else if (today <= e) {
       big = "Día " + (Math.round((today - s) / 86400000) + 1);
       small = "de " + total + " · estás en " + esc(t.city);
