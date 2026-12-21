@@ -5,7 +5,7 @@ const STORE_KEY = "londres-app-v1";
 
 const mq = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 const DEFAULT_DATA = {
-  schema: 3,
+  schema: 4,
   trip: { city: "Londres", start: "2026-12-27", end: "2027-01-01", aptName: "Apartamento (Tower Court, Islington)", aptUrl: "https://www.google.com/maps/search/?api=1&query=36+Tower+Court%2C+Canonbury+Street%2C+London+N1+2US" },
   days: [
     { id: "d1", label: "27 dic · Llegada", items: [
@@ -36,7 +36,7 @@ const DEFAULT_DATA = {
       { id: "d3d", time: "11:00", title: "Harrods", notes: "Grandes almacenes y escaparates · Abre 10:00-21:00 · Gratis entrar", maps: mq("Harrods, London") , info: "Harrods (1849) es el almacén más famoso de Europa: 7 plantas, 330 departamentos y su propio código de vestimenta. Sus escaparates navideños y el salón egipcio son de visita obligada. Curiosidad: hasta 1914, los ascensores tenían asientos y los clientes podían pedir champán mientras compraban; hoy vende desde fajas hasta pinturas de Picasso."},
       { id: "d3c", time: "12:45", title: "Comer por Knightsbridge o South Ken" },
       { id: "d3e", time: "14:15", title: "Hyde Park", notes: "Paseo de Hyde Park Corner a Marble Arch: Serpentine y Speakers' Corner · Gratis", maps: mq("Hyde Park, London") , info: "Hyde Park es el parque real más famoso: 142 hectáreas donde en 1851 se celebró la Gran Exposición dentro del Crystal Palace. El lago Serpentine lo cruza en dos. Curiosidad: en la esquina noreste está el Speakers' Corner, donde desde 1872 cualquiera puede subirse a un cajón y hablar de lo que quiera: lo hicieron Marx, Lenin y Orwell."},
-      { id: "d3moco", time: "15:15", title: "Moco Museum", notes: "Entrada de pago (~£20); reservar 15:15 online. Visita de 1-1,5 h. Marble Arch, esquina NE de Hyde Park", maps: mq("Moco Museum London") , info: "El Moco Museum (2024) es la sede londinense del museo de arte moderno de Ámsterdam: tres plantas junto a Marble Arch con Banksy (tiene una de las colecciones más grandes del mundo de su obra), Warhol, Basquiat, Kusama y salas de arte digital inmersivo. Curiosidad: 'moco' viene de modern & contemporary, y el edificio es una casa señorial de 1924 reconvertida."},
+      { id: "d3moco", time: "15:15", title: "Moco Museum", notes: "Reserva de Groupon: enseñar el voucher (ver Tickets) · 15:15 · Visita de 1-1,5 h · Marble Arch, esquina NE de Hyde Park", maps: mq("Moco Museum London") , info: "El Moco Museum (2024) es la sede londinense del museo de arte moderno de Ámsterdam: tres plantas junto a Marble Arch con Banksy (tiene una de las colecciones más grandes del mundo de su obra), Warhol, Basquiat, Kusama y salas de arte digital inmersivo. Curiosidad: 'moco' viene de modern & contemporary, y el edificio es una casa señorial de 1924 reconvertida."},
       { id: "d3f", time: "17:00", title: "Winter Wonderland", notes: "Hasta ~20:00 · Entrada/reserva según sesión; atracciones aparte. ¡Reservar con antelación!", maps: mq("Winter Wonderland, Hyde Park") , info: "Winter Wonderland es el mayor evento navideño del Reino Unido: mercadillo, circo, pista de hielo gigante, norias y montañas rusas temporales en pleno Hyde Park. Curiosidad: empezó en 2007 como un pequeño mercado y hoy recibe más de 2 millones de visitantes por temporada; la entrada es gratis o de pago según la franja, así que hay que reservar antes."}
     ]},
     { id: "d4", label: "30 dic · Wembley + Tussauds + NHM", items: [
@@ -75,7 +75,8 @@ const DEFAULT_DATA = {
     { id: "r-swissbutter", name: "Swiss Butter", zone: "South Kensington / Holborn", cuisine: "Steakhouse", price: "££", res: false, maps: mq("Swiss Butter, 128 Gloucester Road, London"), notes: "Carne con su salsa secreta de mantequilla · La sede de Gloucester Road está junto al NHM: cena del 30 dic · Suele haber cola, ir pronto" }
   ],
   tickets: [
-    { id: "tk-nhm", title: "Natural History Museum · Admission", type: "visita", date: "2026-12-30", code: "8311333", link: "tickets/nhm-admission-2026-12-30.pdf", notes: "15:45 · Adult - Free x 2 · Ref 1001401807012053389 · South Kensington" }
+    { id: "tk-nhm", title: "Natural History Museum · Admission", type: "visita", date: "2026-12-30", code: "8311333", link: "tickets/nhm-admission-2026-12-30.pdf", notes: "15:45 · Adult - Free x 2 · Ref 1001401807012053389 · South Kensington" },
+    { id: "tk-moco", title: "Moco Museum · Groupon", type: "visita", date: "2026-12-29", link: "https://www.groupon.co.uk/mygroupons", notes: "Reserva en la app de Groupon · Mis compras → My Groupons · Visita 15:15 en Marble Arch" }
   ],
   notes: [
     { g: "", text: "Estación más cercana al apartamento: Canonbury (Overground) y Highbury & Islington (Victoria line + Overground), a unos 10-12 min andando." }
@@ -224,7 +225,7 @@ function viewHome() {
     const day = state.days[idx];
     if (idx >= 0 && day && day.items.length) {
       todayHtml = `<div class="section-head"><div class="section-title">Hoy</div><button class="section-link" data-goto="itinerary">Ver todo ›</button></div>
-        <div class="card-group">${day.items.map(it => itRow(it, day.id, false)).join("")}</div>`;
+        <div class="card-group">${day.items.map(it => itRow(it)).join("")}</div>`;
     }
   }
 
@@ -287,36 +288,101 @@ function viewHome() {
     ${todayHtml}`;
 }
 
+const DOW = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const DOW_LONG = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MONTHS_LONG = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+function dayDate(i) {
+  if (!state.trip.start) return null;
+  const d = new Date(state.trip.start + "T00:00:00");
+  d.setDate(d.getDate() + i);
+  return d;
+}
+
 function viewItinerary() {
   if (!state.days.length) {
     return `<div class="empty">Aún no hay días.<br>Pon las fechas del viaje en ⚙️ para generarlos, o créalos a mano.</div>
       <button class="add-btn" data-add-day>＋ Añadir día</button>`;
   }
   if (selectedDay === null || !state.days.some(d => d.id === selectedDay)) selectedDay = state.days[0].id;
-  const day = state.days.find(d => d.id === selectedDay);
+  const idx = state.days.findIndex(d => d.id === selectedDay);
+  const day = state.days[idx];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dt = dayDate(idx);
+  const isToday = dt && dt.getTime() === today.getTime();
+
+  const label = day.label || "Día " + (idx + 1);
+  const [head, ...rest] = label.split("·");
+  const title = rest.length ? rest.join("·").trim() : head.trim();
+  const headDate = rest.length ? head.trim() : "";
+  const when = dt
+    ? `${DOW_LONG[dt.getDay()]} ${dt.getDate()} de ${MONTHS_LONG[dt.getMonth()]}`
+    : headDate;
+  const times = day.items.map(it => it.time).filter(Boolean).sort();
+  const meta = [
+    day.items.length + (day.items.length === 1 ? " parada" : " paradas"),
+    times.length ? `${times[0]} → ${times[times.length - 1]}` : ""
+  ].filter(Boolean).join(" · ");
+
+  const strip = state.days.map((d, i) => {
+    const dd = dayDate(i);
+    const on = dd && dd.getTime() === today.getTime();
+    return `<button class="day-chip ${d.id === selectedDay ? "active" : ""} ${on ? "today" : ""}" data-day="${d.id}">
+      <span class="dc-dow">${dd ? DOW[dd.getDay()] : "D" + (i + 1)}</span>
+      <span class="dc-day">${dd ? dd.getDate() : i + 1}</span>
+    </button>`;
+  }).join("");
+
   const places = day.items
     .map(it => { const m = (it.maps || "").match(/query=([^&]+)/); return m ? m[1] : null; })
     .filter(p => p && !decodeURIComponent(p).includes("Airport"))
     .slice(0, 10);
   const mapEmbed = places.length >= 2
-    ? `<iframe class="day-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?saddr=${places[0]}&daddr=${places.slice(1).join("+to:")}&dirflg=w&output=embed"></iframe>`
+    ? `<div class="map-card"><div class="map-head">Ruta a pie del día</div><iframe class="day-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?saddr=${places[0]}&daddr=${places.slice(1).join("+to:")}&dirflg=w&output=embed"></iframe></div>`
     : places.length === 1
-      ? `<iframe class="day-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${places[0]}&output=embed"></iframe>`
+      ? `<div class="map-card"><div class="map-head">Mapa</div><iframe class="day-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${places[0]}&output=embed"></iframe></div>`
       : "";
+
   return `
-    <div class="day-pills">
-      ${state.days.map((d, i) => `<button class="day-pill ${d.id === selectedDay ? "active" : ""}" data-day="${d.id}">${esc(d.label || "Día " + (i + 1))}</button>`).join("")}
-      <button class="day-pill" data-add-day>＋</button>
-      <button class="day-pill" data-edit-day="${day.id}">✎</button>
+    <div class="week-wrap">
+      <div class="week-strip">
+        ${strip}
+        <button class="day-chip add" data-add-day aria-label="Añadir día"><span class="dc-plus">＋</span></button>
+      </div>
+    </div>
+    <div class="day-head">
+      <div class="day-head-txt">
+        <div class="dh-when">${esc(when)}${isToday ? `<span class="badge">Hoy</span>` : ""}</div>
+        <h2 class="dh-title">${esc(title)}</h2>
+        <div class="dh-meta">${esc(meta)}</div>
+      </div>
+      <button class="dh-edit" data-edit-day="${day.id}" aria-label="Editar día">✎</button>
     </div>
     ${day.items.length
-      ? `<div class="card-group">${day.items.map(it => itRow(it, day.id, true)).join("")}</div>`
+      ? `<div class="timeline">${day.items.map(it => tlItem(it, day.id)).join("")}</div>`
       : `<div class="empty">Día sin plan todavía.</div>`}
     ${mapEmbed}
     <button class="add-btn" data-add-stop="${day.id}">＋ Añadir parada</button>`;
 }
 
-function itRow(it, dayId, withEdit) {
+function tlItem(it, dayId) {
+  return `<div class="tl-item">
+    <div class="tl-time">${esc(it.time || "")}</div>
+    <div class="tl-rail"><span class="tl-dot"></span></div>
+    <div class="tl-card ${it.info ? "expandable" : ""}">
+      <div class="tl-title">${esc(it.title)}${it.info ? `<span class="info-chev">▾</span>` : ""}</div>
+      ${it.place ? `<div class="tl-sub">${esc(it.place)}</div>` : ""}
+      ${it.notes ? `<div class="tl-notes">${esc(it.notes)}</div>` : ""}
+      <div class="tl-actions">
+        ${it.maps ? `<a class="tl-btn" href="${esc(it.maps)}" target="_blank" rel="noopener">${mapsIcon} Maps</a>` : ""}
+        <button class="tl-btn" data-edit-stop="${it.id}" data-day="${dayId}">✎ Editar</button>
+      </div>
+      ${it.info ? `<div class="info-body">${esc(it.info)}</div>` : ""}
+    </div>
+  </div>`;
+}
+
+function itRow(it) {
   return `<div class="row ${it.info ? "expandable" : ""}">
     ${it.time ? `<span class="time">${esc(it.time)}</span>` : ""}
     <span class="grow">
@@ -325,7 +391,6 @@ function itRow(it, dayId, withEdit) {
       ${it.notes ? `<div class="sub multiline">${esc(it.notes)}</div>` : ""}
     </span>
     ${it.maps ? `<a class="link-icon" href="${esc(it.maps)}" target="_blank" rel="noopener" title="Abrir en Maps">${mapsIcon}</a>` : ""}
-    ${withEdit ? `<button class="edit-btn" data-edit-stop="${it.id}" data-day="${dayId}">✎</button>` : ""}
     ${it.info ? `<div class="info-body">${esc(it.info)}</div>` : ""}
   </div>`;
 }
@@ -380,15 +445,18 @@ function viewTransport() {
 
 function viewTickets() {
   const icons = { vuelo: "✈️", hotel: "🏨", visita: "🎟️", tren: "🚄", show: "🎭", otro: "📄" };
+  const body = tk => `<span class="ticket-ico">${icons[tk.type] || "📄"}</span>
+    <span class="grow">
+      <span class="title">${esc(tk.title)}</span>
+      <div class="sub">${[fmtDate(tk.date), tk.code ? "Ref: " + tk.code : "", tk.notes].filter(Boolean).map(esc).join(" · ")}</div>
+    </span>
+    ${tk.link ? `<span class="link-icon">🔗</span>` : ""}`;
   return `
     ${state.tickets.length ? `<div class="card-group">${state.tickets.map(tk => `
-      <div class="row">
-        <span style="font-size:22px">${icons[tk.type] || "📄"}</span>
-        <span class="grow">
-          <span class="title">${esc(tk.title)}</span>
-          <div class="sub">${[fmtDate(tk.date), tk.code ? "Ref: " + tk.code : "", tk.notes].filter(Boolean).map(esc).join(" · ")}</div>
-        </span>
-        ${tk.link ? `<a class="link-icon" href="${esc(tk.link)}" target="_blank" rel="noopener">🔗</a>` : ""}
+      <div class="row ticket-row">
+        ${tk.link
+          ? `<a class="ticket-main" href="${esc(tk.link)}"${/^https?:/i.test(tk.link) ? "" : ` target="_blank" rel="noopener"`}>${body(tk)}</a>`
+          : `<div class="ticket-main">${body(tk)}</div>`}
         <button class="edit-btn" data-edit-ticket="${tk.id}">✎</button>
       </div>`).join("")}</div>` : `<div class="empty">Guarda aquí vuelos, entradas de museos, reservas…</div>`}
     <button class="add-btn" data-add-ticket>＋ Añadir reserva</button>`;
@@ -477,7 +545,7 @@ function bindView(view) {
 
   view.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.day; render(); });
 
-  view.querySelectorAll(".row.expandable").forEach(r => r.onclick = e => {
+  view.querySelectorAll(".expandable").forEach(r => r.onclick = e => {
     if (e.target.closest("a,button")) return;
     r.classList.toggle("open");
   });
