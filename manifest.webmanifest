@@ -1,7 +1,7 @@
 {
-  "name": "Londres",
-  "short_name": "Londres",
-  "description": "Mi viaje a Londres: itinerario, restaurantes, transporte y checklist",
+  "name": "Mis Viajes",
+  "short_name": "Viajes",
+  "description": "Tus viajes en una sola app: itinerario, restaurantes, transporte, tickets y checklist",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

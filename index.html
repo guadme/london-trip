@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Londres">
+<meta name="apple-mobile-web-app-title" content="Viajes">
 <meta name="theme-color" content="#F2F2F7">
-<title>Londres</title>
+<title>Mis Viajes</title>
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192" href="icons/icon-192.png">
@@ -16,7 +16,10 @@
 </head>
 <body>
 <header id="topbar">
-  <h1 id="view-title">Londres</h1>
+  <div class="tb-left">
+    <button id="trips-btn" type="button" aria-label="Cambiar viaje">‹ Viajes</button>
+    <h1 id="view-title">Londres</h1>
+  </div>
   <button id="settings-btn" aria-label="Ajustes" title="Ajustes"></button>
 </header>
 <main id="content"></main>

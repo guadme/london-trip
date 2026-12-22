@@ -138,6 +138,77 @@ const DEFAULT_DATA = {
   ]
 };
 
+const TRIPS_KEY = "viajes-registry-v1";
+const LONDON_ID = "london-2026";
+
+function loadRegistry() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TRIPS_KEY) || "null");
+    if (Array.isArray(raw) && raw.some(x => x.id === LONDON_ID)) return raw;
+  } catch (_) {}
+  return [{ id: LONDON_ID, builtin: true }];
+}
+function saveRegistry() {
+  try { localStorage.setItem(TRIPS_KEY, JSON.stringify(tripsRegistry)); } catch (_) {}
+}
+let tripsRegistry = loadRegistry();
+let activeTripId = LONDON_ID;
+const isLondonTrip = () => activeTripId === LONDON_ID;
+
+function storageKeyFor(id) { return id === LONDON_ID ? STORE_KEY : "viaje-data-" + id; }
+
+function loadTripData(id) {
+  if (id === LONDON_ID) return load();
+  try {
+    const raw = localStorage.getItem(storageKeyFor(id));
+    if (raw) {
+      const p = JSON.parse(raw);
+      return Object.assign({ trip: { city: "Nuevo viaje", start: "", end: "", aptName: "", aptUrl: "", emoji: "✈️" }, days: [], restaurants: [], tickets: [], notes: [], checklist: [] }, p);
+    }
+  } catch (_) {}
+  return { trip: { city: "Nuevo viaje", start: "", end: "", aptName: "", aptUrl: "", emoji: "✈️" }, days: [], restaurants: [], tickets: [], notes: [], checklist: [] };
+}
+
+function selectTrip(id) {
+  activeTripId = id;
+  state = loadTripData(id);
+  ["checklist", "notes", "days", "restaurants", "tickets"].forEach(k =>
+    (state[k] || []).forEach(item => { if (!item.id) item.id = uid(); }));
+  selectedDay = null;
+  transportSub = null;
+  foodDayFilter = "all";
+  foodQuery = "";
+  currentTab = "home";
+  render();
+  if (isLondonTrip()) { fetchWeather(); fetchFx(); }
+}
+
+function makeStarterTrip({ city, emoji, start, end }) {
+  const days = [];
+  if (start && end) {
+    const s = new Date(start + "T00:00:00"), e = new Date(end + "T00:00:00");
+    let i = 1;
+    for (let d = new Date(s); d <= e && i <= 30; d.setDate(d.getDate() + 1), i++) {
+      days.push({ id: uid(), label: d.toLocaleDateString("es-ES", { day: "numeric", month: "short" }) + " · Día " + i, items: [] });
+    }
+  } else {
+    days.push({ id: uid(), label: "Día 1", items: [] });
+  }
+  return {
+    trip: { city: city.trim() || "Nuevo viaje", emoji: (emoji || "✈️").trim(), start: start || "", end: end || "", aptName: "", aptUrl: "" },
+    days,
+    restaurants: [],
+    tickets: [],
+    notes: [],
+    checklist: [
+      { id: uid(), g: "Documentos", text: "Pasaporte / DNI", done: false },
+      { id: uid(), g: "Documentos", text: "Tarjetas y reservas", done: false },
+      { id: uid(), g: "Tecnología", text: "Cargador + batería externa", done: false },
+      { id: uid(), g: "Ropa", text: "Calzado cómodo", done: false }
+    ]
+  };
+}
+
 let state = load();
 
 function load() {
@@ -196,7 +267,7 @@ function load() {
   } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_DATA));
 }
-function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function save() { localStorage.setItem(storageKeyFor(activeTripId), JSON.stringify(state)); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtDate = iso => iso ? new Date(iso + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "";
@@ -297,7 +368,7 @@ const TABS = [
   { id: "checklist", label: "Checklist", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>` }
 ];
 
-let currentTab = "home";
+let currentTab = "trips";
 let selectedDay = null;
 let transportSub = null;
 let flightDir = "ida";
@@ -527,18 +598,145 @@ const PHRASES = [
 ];
 
 function render() {
+  const isWelcome = currentTab === "trips";
+  document.body.classList.toggle("is-welcome", isWelcome);
+
   const nav = document.getElementById("tabbar");
   nav.innerHTML = TABS.map(t =>
     `<button class="tab ${t.id === currentTab ? "active" : ""}" data-tab="${t.id}">${t.icon}<span>${t.label}</span></button>`
   ).join("");
   nav.querySelectorAll(".tab").forEach(b => b.onclick = () => { currentTab = b.dataset.tab; render(); });
 
+  const tripsBtn = document.getElementById("trips-btn");
+  if (tripsBtn) tripsBtn.onclick = () => { currentTab = "trips"; render(); };
+
   const view = document.getElementById("content");
   document.getElementById("view-title").textContent =
-    { home: state.trip.city || "Londres", itinerary: "Itinerario", food: "Comer", transport: "Transporte", tickets: "Tickets", checklist: "Checklist", phrases: "Inglés", guide: "Guía UK" }[currentTab];
-  view.innerHTML = { home: viewHome, itinerary: viewItinerary, food: viewFood, transport: viewTransport, tickets: viewTickets, checklist: viewChecklist, phrases: viewPhrases, guide: viewGuide }[currentTab]();
+    { trips: "Mis viajes", home: state.trip.city || "Viaje", itinerary: "Itinerario", food: "Comer", transport: "Transporte", tickets: "Tickets", checklist: "Checklist", phrases: "Inglés", guide: "Guía UK" }[currentTab];
+  view.innerHTML = { trips: viewTrips, home: viewHome, itinerary: viewItinerary, food: viewFood, transport: viewTransport, tickets: viewTickets, checklist: viewChecklist, phrases: viewPhrases, guide: viewGuide }[currentTab]();
   bindView(view);
   view.scrollTop = 0;
+}
+
+function viewTrips() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const cards = tripsRegistry.map(entry => {
+    const data = loadTripData(entry.id);
+    const t = data.trip || {};
+    const flag = entry.id === LONDON_ID ? "🇬🇧" : (t.emoji || "✈️");
+    let badge = "Sin fechas", badgeCls = "";
+    let dateStr = "Añade fechas en Ajustes";
+    if (t.start) {
+      const s = new Date(t.start + "T00:00:00");
+      const e = t.end ? new Date(t.end + "T00:00:00") : s;
+      const total = Math.round((e - s) / 86400000) + 1;
+      const diff = Math.round((s - today) / 86400000);
+      dateStr = `${fmtDate(t.start)}${t.end ? " → " + fmtDate(t.end) : ""} · ${total} ${total === 1 ? "día" : "días"}`;
+      if (diff > 0) { badge = `En ${diff} ${diff === 1 ? "día" : "días"}`; badgeCls = "soon"; }
+      else if (today <= e) { badge = "En curso"; badgeCls = "now"; }
+      else { badge = "Terminado"; badgeCls = "past"; }
+    }
+    const stops = (data.days || []).reduce((n, d) => n + (d.items || []).length, 0);
+    const rests = (data.restaurants || []).length;
+    const meta = [
+      (data.days || []).length + ((data.days || []).length === 1 ? " día" : " días"),
+      stops ? stops + " paradas" : "",
+      rests ? rests + " sitios" : ""
+    ].filter(Boolean).join(" · ");
+
+    return `
+      <div class="wt-card" data-open-trip="${entry.id}" role="button" tabindex="0">
+        <div class="wt-ico">${esc(flag)}</div>
+        <div class="wt-body">
+          <div class="wt-top">
+            <span class="wt-city">${esc(t.city || "Sin título")}</span>
+            <span class="wt-badge ${badgeCls}">${esc(badge)}</span>
+          </div>
+          <div class="wt-dates">${esc(dateStr)}</div>
+          <div class="wt-meta">${esc(meta)}</div>
+        </div>
+        ${!entry.builtin ? `<button class="wt-del" type="button" data-del-trip="${entry.id}" aria-label="Eliminar viaje">✕</button>` : `<span class="chev">›</span>`}
+      </div>`;
+  }).join("");
+
+  const nTrips = tripsRegistry.length;
+  return `
+    <div class="wt-wrap">
+      <section class="wt-banner">
+        <svg class="wt-art" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax slice" fill="none" aria-hidden="true">
+          <circle cx="310" cy="24" r="100" fill="url(#wtGlow)"/>
+          <path d="M174 88 Q 240 50, 314 56" stroke="rgba(186,230,253,.45)" stroke-width="1.35" stroke-dasharray="3.5 5.5" stroke-linecap="round"/>
+          <circle cx="174" cy="88" r="2.6" fill="#7DD3FC" opacity=".9"/>
+          <circle cx="174" cy="88" r="6.5" fill="#7DD3FC" opacity=".2"/>
+          <circle cx="314" cy="56" r="3.2" fill="#E0F2FE"/>
+          <circle cx="314" cy="56" r="8.5" fill="#38BDF8" opacity=".24"/>
+          <g transform="translate(245 43) rotate(44) scale(.86)">
+            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" stroke="#E0F2FE" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="rgba(224,242,254,.14)"/>
+          </g>
+          <!-- Siluetas minimalistas de monumentos del mundo -->
+          <g fill="rgba(186,230,253,.13)" transform="translate(0 -40)">
+            <!-- Pirámides de Giza -->
+            <path d="M6 210 L26 184 L46 210 Z M34 210 L48 192 L62 210 Z"/>
+            <!-- Coliseo (Roma) -->
+            <path d="M68 210 V192 H102 V198 H108 V210 Z M73 204 H77 V198 H73 Z M81 204 H85 V198 H81 Z M89 204 H93 V198 H89 Z M97 204 H101 V200 H97 Z"/>
+            <!-- Torre Eiffel (París) -->
+            <path d="M128 210 L135 186 L137 167 L138.5 162 L140 167 L142 186 L149 210 H143.5 L140.5 200 H136.5 L133.5 210 Z M133 194 H144 V196.5 H133 Z M135 185 H142 V187 H135 Z"/>
+            <!-- Big Ben (Londres) -->
+            <path d="M167 210 V180 H177 V210 Z M166 180 L172 164 L178 180 Z M172 164 V159"/>
+            <circle cx="172" cy="186" r="2.3" fill="#0F1C36"/>
+            <!-- Taj Mahal (India) -->
+            <path d="M196 210 V197 H232 V210 Z M199 197 V185 H201.5 V197 Z M226.5 197 V185 H229 V197 Z M206 197 C206 187 214 182 214 177 C214 182 222 187 222 197 Z"/>
+            <!-- Arco Torii (Japón) -->
+            <path d="M249 210 V188 H252.5 V210 Z M268.5 210 V188 H272 V210 Z M245 185 Q260.5 188 276 185 L275 188.5 Q260.5 191 246 188.5 Z M248 193 H273 V195.5 H248 Z"/>
+            <!-- Estatua de la Libertad (NY) -->
+            <path d="M294 210 V198 H306 V210 Z M297 198 L298.5 183 H301.5 L303 198 Z M300 183 V178 M296.5 181 L303.5 181 M302 184 L306.5 174 L308 175 L303.5 186 Z"/>
+            <!-- Ópera de Sídney -->
+            <path d="M318 210 C320 198 327 191 334 190 C332 197 332 204 334 210 Z M331 210 C334 195 343 187 352 186 C349 195 349 203 351 210 Z"/>
+          </g>
+          <defs>
+            <radialGradient id="wtGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(310 36) rotate(90) scale(110)">
+              <stop stop-color="#38BDF8" stop-opacity=".28"/>
+              <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+        </svg>
+        <div class="wt-banner-body">
+          <div class="wt-banner-top">
+            <span class="wt-pill"><span class="dot"></span>Bienvenido</span>
+            <span class="wt-count">${nTrips} ${nTrips === 1 ? "destino" : "destinos"}</span>
+          </div>
+          <h1 class="wt-h1">Tus viajes</h1>
+          <p class="wt-sub">Elige un destino para entrar o empieza a planear el próximo</p>
+        </div>
+      </section>
+
+      <div class="wt-sec">Destinos</div>
+      <div class="wt-list">${cards}</div>
+
+      <button class="wt-add" type="button" data-new-trip>+ Nuevo viaje</button>
+    </div>`;
+}
+
+function openNewTripModal() {
+  openForm({
+    title: "Nuevo viaje",
+    fields: [
+      { k: "city", label: "Destino", ph: "Tokio, Roma, Nueva York…" },
+      { k: "emoji", label: "Bandera o icono", ph: "🇯🇵  🇮🇹  🇺🇸  ✈️" },
+      { k: "start", label: "Fecha de ida", type: "date" },
+      { k: "end", label: "Fecha de vuelta", type: "date" }
+    ],
+    values: { emoji: "✈️" },
+    onSave: v => {
+      if (!v.city || !v.city.trim()) return;
+      const id = "trip-" + uid();
+      const data = makeStarterTrip(v);
+      localStorage.setItem(storageKeyFor(id), JSON.stringify(data));
+      tripsRegistry.push({ id, builtin: false });
+      saveRegistry();
+      selectTrip(id);
+    }
+  });
 }
 
 /* ---------- Vistas ---------- */
@@ -555,7 +753,9 @@ function viewHome() {
     const diff = Math.round((s - today) / 86400000);
     if (diff > 0) {
       big = diff + `<span class="hero-unit">${diff === 1 ? "día" : "días"}</span>`;
-      small = `<span id="countdown">${countdownText(FLIGHT_DEPARTURE)}</span> para el vuelo`;
+      small = isLondonTrip()
+        ? `<span id="countdown">${countdownText(FLIGHT_DEPARTURE)}</span> para el vuelo`
+        : "para empezar el viaje";
     } else if (today <= e) {
       big = "Día " + (Math.round((today - s) / 86400000) + 1);
       small = "de " + total + " · estás en " + esc(t.city);
@@ -609,16 +809,17 @@ function viewHome() {
         <span class="tile-label">${tb.label}</span>
         <span class="tile-sub">${esc(subs[tb.id] || "")}</span>
       </button>`).join("")}
+      ${isLondonTrip() ? `
       <button class="tile" data-goto="phrases">
         <span class="tile-ico">${chatIcon}</span>
         <span class="tile-label">Inglés</span>
         <span class="tile-sub">${PHRASES.length} frases · traductor</span>
-      </button>
+      </button>` : ""}
     </div>
 
-    ${weatherStripHtml()}
+    ${isLondonTrip() ? weatherStripHtml() : ""}
 
-    ${fxCardHtml()}
+    ${isLondonTrip() ? fxCardHtml() : ""}
 
     <div class="section-title">Atajos</div>
     <div class="panel">
@@ -633,6 +834,7 @@ function viewHome() {
         <span class="panel-txt"><b>Enlace del apartamento</b><small>Pega aquí el link de Google Maps</small></span>
         <span class="chev">›</span>
       </button>`}
+      ${isLondonTrip() ? `
       <a class="panel-row" href="https://www.google.com/search?q=weather+london" target="_blank" rel="noopener">
         <span class="panel-ico">🌦️</span>
         <span class="panel-txt"><b>El tiempo en Londres</b><small>Previsión actual</small></span>
@@ -647,7 +849,7 @@ function viewHome() {
         <span class="panel-ico">🚇</span>
         <span class="panel-txt"><b>Transport for London</b><small>Metro, buses y planificador</small></span>
         <span class="chev">›</span>
-      </a>
+      </a>` : ""}
     </div>
 
     ${todayHtml}`;
@@ -854,6 +1056,23 @@ function viewFood() {
 }
 
 function viewTransport() {
+  if (!isLondonTrip()) {
+    return `
+    <div class="tr-hero">
+      <div class="tr-hero-top">
+        <span class="tr-eyebrow"><i></i>${esc(state.trip.city || "Viaje")} · Movilidad</span>
+      </div>
+      <div class="tr-hero-title">Transporte y apuntes</div>
+      <div class="tr-hero-sub">Guarda aquí tus vuelos, traslados desde el aeropuerto y notas de metro o tren</div>
+    </div>
+    ${state.notes.length ? `<div class="section-title">Mis apuntes</div>
+      <div class="card-group">${state.notes.map(n => `
+        <div class="row">
+          <div class="row-body"><div class="row-title">${esc(n.text)}</div></div>
+          <button class="edit-btn" data-edit-note="${n.id}">✎</button>
+        </div>`).join("")}</div>` : `<div class="empty">Todavía no hay apuntes de transporte.</div>`}
+    <button class="big-btn" data-add-note>＋ Añadir apunte de transporte</button>`;
+  }
   if (!transportSub) {
     return `
     <div class="tr-hero">
@@ -1496,6 +1715,21 @@ function openSettings() {
 function bindView(view) {
   document.getElementById("settings-btn").onclick = openSettings;
   view.querySelectorAll("[data-open-settings]").forEach(b => b.onclick = openSettings);
+  view.querySelectorAll("[data-open-trip]").forEach(el => el.onclick = e => {
+    if (e.target.closest("[data-del-trip]")) return;
+    selectTrip(el.dataset.openTrip);
+  });
+  view.querySelectorAll("[data-del-trip]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const id = b.dataset.delTrip;
+    if (!confirm("¿Eliminar este viaje?")) return;
+    tripsRegistry = tripsRegistry.filter(x => x.id !== id);
+    saveRegistry();
+    try { localStorage.removeItem(storageKeyFor(id)); } catch (_) {}
+    render();
+  });
+  const newTripBtn = view.querySelector("[data-new-trip]");
+  if (newTripBtn) newTripBtn.onclick = openNewTripModal;
   view.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { currentTab = b.dataset.goto; render(); });
   view.querySelectorAll("[data-goto-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.gotoDay; currentTab = "itinerary"; render(); });
   const wxRef = view.querySelector("[data-wx-refresh]");
