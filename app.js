@@ -213,8 +213,8 @@ function viewHome() {
     const total = Math.round((e - s) / 86400000) + 1;
     const diff = Math.round((s - today) / 86400000);
     if (diff > 0) {
-      big = diff;
-      small = (diff === 1 ? "día para el viaje" : "días para el viaje") + ` · <span id="countdown">${countdownText(FLIGHT_DEPARTURE)}</span>`;
+      big = diff + `<span class="hero-unit">${diff === 1 ? "día" : "días"}</span>`;
+      small = `<span id="countdown">${countdownText(FLIGHT_DEPARTURE)}</span> para el vuelo`;
     } else if (today <= e) {
       big = "Día " + (Math.round((today - s) / 86400000) + 1);
       small = "de " + total + " · estás en " + esc(t.city);
