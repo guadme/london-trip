@@ -504,24 +504,67 @@ function viewFood() {
 function viewTransport() {
   if (!transportSub) {
     return `
-    <div class="section-title">Transporte</div>
-    <div class="panel">
-      <button class="panel-row" data-tnav="flights">
-        <span class="panel-ico">✈️</span>
-        <span class="panel-txt"><b>Vuelos</b><small>Ida W9 5738 · Vuelta U2 8013</small></span>
+    <div class="tr-hero">
+      <div class="tr-hero-top">
+        <span class="tr-eyebrow"><i></i>Londres · Movilidad</span>
+        <span class="tr-pay">💳 Contactless = Oyster</span>
+      </div>
+      <div class="tr-hero-title">Vuelos y traslados</div>
+      <div class="tr-hero-sub">Valencia (VLC) ✈ Gatwick (LGW) ↔ Tower Court (N1)</div>
+    </div>
+
+    <div class="tr-menu">
+      <button class="tr-card" data-tnav="flights">
+        <span class="tr-ico fl">✈️</span>
+        <span class="tr-body">
+          <div class="tr-row-top">
+            <span class="tr-name">Vuelos</span>
+            <span class="tr-tag">27 dic · 1 ene</span>
+          </div>
+          <div class="tr-desc">Wizz Air W9 5738 · easyJet U2 8013</div>
+          <div class="tr-dots">
+            <span><i style="background:#C6007E"></i>Ida 10:05</span>
+            <span><i style="background:#FF6600"></i>Vuelta 17:20</span>
+          </div>
+        </span>
         <span class="chev">›</span>
       </button>
-      <button class="panel-row" data-tnav="in">
-        <span class="panel-ico">🛬</span>
-        <span class="panel-txt"><b>Gatwick → Londres</b><small>Paso a paso hasta el apartamento</small></span>
+
+      <button class="tr-card" data-tnav="in">
+        <span class="tr-ico in">🛬</span>
+        <span class="tr-body">
+          <div class="tr-row-top">
+            <span class="tr-name">Gatwick → Londres</span>
+            <span class="tr-tag in">~1h 15m</span>
+          </div>
+          <div class="tr-desc">Paso a paso hasta el apartamento (South)</div>
+          <div class="tr-dots">
+            <span><i style="background:#E21836"></i>Tren</span>
+            <span><i style="background:#0098D4"></i>Victoria</span>
+            <span><i style="background:#EE7C0E"></i>Overground</span>
+          </div>
+        </span>
         <span class="chev">›</span>
       </button>
-      <button class="panel-row" data-tnav="out">
-        <span class="panel-ico">🛫</span>
-        <span class="panel-txt"><b>Londres → Gatwick</b><small>Paso a paso de vuelta al aeropuerto</small></span>
+
+      <button class="tr-card" data-tnav="out">
+        <span class="tr-ico out">🛫</span>
+        <span class="tr-body">
+          <div class="tr-row-top">
+            <span class="tr-name">Londres → Gatwick</span>
+            <span class="tr-tag out">Salir 13:45</span>
+          </div>
+          <div class="tr-desc">Vuelta al aeropuerto (North + shuttle)</div>
+          <div class="tr-dots">
+            <span><i style="background:#0098D4"></i>Victoria</span>
+            <span><i style="background:#E21836"></i>Tren</span>
+            <span><i style="background:#7B2D8E"></i>Shuttle</span>
+          </div>
+        </span>
         <span class="chev">›</span>
       </button>
     </div>
+
     <div class="section-title">Mis apuntes</div>
     ${state.notes.length ? `<div class="card-group">${state.notes.map(n => `
       <div class="row"><span class="grow"><div class="sub multiline" style="font-size:15px;color:var(--text)">${esc(n.text)}</div></span>
