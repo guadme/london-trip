@@ -438,7 +438,7 @@ function fxCardHtml() {
     </div>`;
 }
 
-const WEATHER_KEY = "londres-weather-v2";
+const WEATHER_KEY = "londres-weather-v3";
 const LONDON_SUN = {
   "2026-12-27": { sr: "08:05", ss: "15:57" },
   "2026-12-28": { sr: "08:06", ss: "15:58" },
@@ -447,15 +447,15 @@ const LONDON_SUN = {
   "2026-12-31": { sr: "08:06", ss: "16:00" },
   "2027-01-01": { sr: "08:06", ss: "16:01" }
 };
-let weatherState = { days: {}, updated: 0, loading: false, err: "" };
+let weatherState = { now: null, days: {}, updated: 0, loading: false, err: "" };
 try {
   const cached = JSON.parse(localStorage.getItem(WEATHER_KEY) || "null");
   if (cached && cached.days) weatherState = { ...weatherState, ...cached };
 } catch (_) {}
 
-function wmoInfo(code) {
-  if (code === 0) return { ico: "☀️", txt: "Despejado" };
-  if (code === 1 || code === 2) return { ico: "⛅", txt: "Poco nuboso" };
+function wmoInfo(code, isDay = 1) {
+  if (code === 0) return { ico: isDay ? "☀️" : "🌙", txt: "Despejado" };
+  if (code === 1 || code === 2) return { ico: isDay ? "⛅" : "☁️", txt: "Poco nuboso" };
   if (code === 3) return { ico: "☁️", txt: "Nublado" };
   if (code === 45 || code === 48) return { ico: "🌫️", txt: "Niebla" };
   if (code >= 51 && code <= 57) return { ico: "🌦️", txt: "Llovizna" };
@@ -471,16 +471,28 @@ function isoDate(d) {
 
 async function fetchWeather(force = false) {
   if (weatherState.loading) return;
-  if (!force && weatherState.updated && Date.now() - weatherState.updated < 30 * 60 * 1000 && Object.keys(weatherState.days).length) return;
+  if (!force && weatherState.updated && Date.now() - weatherState.updated < 5 * 60 * 1000 && weatherState.now && Object.keys(weatherState.days).length) return;
   const start = state.trip.start || "2026-12-27";
   const end = state.trip.end || "2027-01-01";
   weatherState.loading = true; weatherState.err = "";
   if (currentTab === "home" || currentTab === "itinerary") render();
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FLondon&start_date=${start}&end_date=${end}`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,cloud_cover,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FLondon&start_date=${start}&end_date=${end}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
+    const c = data.current || null;
+    const now = c ? {
+      temp: Math.round(c.temperature_2m),
+      feels: Math.round(c.apparent_temperature),
+      hum: Math.round(c.relative_humidity_2m),
+      wind: Math.round(c.wind_speed_10m),
+      precip: Number(c.precipitation || 0),
+      clouds: Math.round(c.cloud_cover || 0),
+      code: c.weather_code,
+      isDay: c.is_day,
+      time: c.time ? c.time.slice(11, 16) : ""
+    } : weatherState.now;
     const dl = data.daily || {};
     const days = {};
     (dl.time || []).forEach((t, i) => {
@@ -493,8 +505,8 @@ async function fetchWeather(force = false) {
         ss: dl.sunset && dl.sunset[i] ? dl.sunset[i].slice(11, 16) : null
       };
     });
-    weatherState = { days, updated: Date.now(), loading: false, err: "" };
-    try { localStorage.setItem(WEATHER_KEY, JSON.stringify({ days, updated: weatherState.updated })); } catch (_) {}
+    weatherState = { now, days, updated: Date.now(), loading: false, err: "" };
+    try { localStorage.setItem(WEATHER_KEY, JSON.stringify({ now, days, updated: weatherState.updated })); } catch (_) {}
   } catch (_) {
     weatherState.loading = false;
     if (!Object.keys(weatherState.days).length) weatherState.err = "Sin conexión para cargar el tiempo";
@@ -503,6 +515,8 @@ async function fetchWeather(force = false) {
 }
 
 function weatherStripHtml() {
+  const n = weatherState.now;
+  const nowInfo = n ? wmoInfo(n.code, n.isDay) : null;
   const items = state.days.map((d, i) => {
     const dt = dayDate(i);
     if (!dt) return null;
@@ -513,9 +527,32 @@ function weatherStripHtml() {
   const hasData = items.some(x => x.w);
   return `
     <div class="wx-head">
-      <div class="section-title" style="margin:0">El tiempo en Londres</div>
+      <div class="section-title" style="margin:0">Ahora en Londres</div>
       <button class="wx-ref" type="button" data-wx-refresh aria-label="Actualizar tiempo">${weatherState.loading ? "Actualizando…" : "↻ Actualizar"}</button>
     </div>
+    <div class="wx-now-card">
+      ${n ? `
+        <div class="wx-now-top">
+          <div class="wx-now-main">
+            <span class="wx-now-temp">${n.temp}°</span>
+            <div class="wx-now-cond">
+              <b>${nowInfo.txt}</b>
+              <span><i class="wx-live-dot"></i>En directo · ${esc(n.time)} GMT</span>
+            </div>
+          </div>
+          <span class="wx-now-ico">${nowInfo.ico}</span>
+        </div>
+        <div class="wx-now-grid">
+          <div class="wx-stat"><span>Sensación</span><b>${n.feels}°</b></div>
+          <div class="wx-stat"><span>Humedad</span><b>${n.hum}%</b></div>
+          <div class="wx-stat"><span>Viento</span><b>${n.wind} km/h</b></div>
+          <div class="wx-stat"><span>Lluvia</span><b>${n.precip.toFixed(1)} mm</b></div>
+        </div>
+        <div class="wx-now-foot">Nubosidad ${n.clouds}% · Hora local de Londres</div>
+      ` : `<div class="wx-empty">${weatherState.loading ? "Consultando el tiempo actual en Londres…" : esc(weatherState.err || "Tiempo actual no disponible")}</div>`}
+    </div>
+
+    <div class="section-title" style="margin-top:16px">Previsión del viaje</div>
     <div class="wx-card">
       ${hasData ? `<div class="wx-strip">${items.map(x => {
         const info = x.w ? wmoInfo(x.w.code) : { ico: "·", txt: "" };
@@ -1353,22 +1390,60 @@ function viewTransport() {
 }
 
 function viewTickets() {
-  const icons = { vuelo: "✈️", hotel: "🏨", visita: "🎟️", tren: "🚄", show: "🎭", otro: "📄" };
-  const body = tk => `<span class="ticket-ico">${icons[tk.type] || "📄"}</span>
-    <span class="grow">
-      <span class="title">${esc(tk.title)}</span>
-      <div class="sub">${[fmtDate(tk.date), tk.code ? "Ref: " + tk.code : "", tk.notes].filter(Boolean).map(esc).join(" · ")}</div>
-    </span>
-    ${tk.link ? `<span class="link-icon">🔗</span>` : ""}`;
+  const metaMap = {
+    vuelo:  "Vuelo",
+    hotel:  "Hotel",
+    visita: "Visita",
+    tren:   "Tren",
+    show:   "Show",
+    otro:   "Pase"
+  };
+  const sorted = [...state.tickets].sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
+  const pdfCount = sorted.filter(t => /\.pdf$/i.test(t.link || "")).length;
+
+  const cards = sorted.map(tk => {
+    const label = metaMap[tk.type] || metaMap.otro;
+    const isPdf = /\.pdf$/i.test(tk.link || "");
+    const timeMatch = (tk.notes || "").match(/\b([01]?\d|2[0-3]):[0-5]\d\b/);
+    const timeStr = timeMatch ? timeMatch[0] : "";
+    const dateLabel = tk.date ? fmtDate(tk.date) : "";
+
+    return `
+      <article class="tk-pass">
+        <div class="tk-top">
+          <div class="tk-head">
+            <span class="tk-type">${esc(label)}${tk.code ? ` · #${esc(tk.code)}` : ""}</span>
+            <div class="tk-head-r">
+              ${dateLabel ? `<span class="tk-date">${esc(dateLabel)}${timeStr ? " · " + esc(timeStr) : ""}</span>` : ""}
+              <button class="tk-edit" type="button" data-edit-ticket="${tk.id}" aria-label="Editar">✎</button>
+            </div>
+          </div>
+          <h3 class="tk-title">${esc(tk.title)}</h3>
+          ${tk.notes ? `<p class="tk-notes">${esc(tk.notes)}</p>` : ""}
+        </div>
+        ${tk.link ? `
+          <div class="tk-perf"><span></span></div>
+          <div class="tk-foot">
+            <a class="tk-cta" href="${esc(tk.link)}"${/^https?:/i.test(tk.link) ? "" : ` target="_blank" rel="noopener"`}>
+              <span>${isPdf ? "Abrir entrada · PDF" : "Abrir reserva"}</span>
+              <span class="tk-arr">↗</span>
+            </a>
+          </div>` : ""}
+      </article>`;
+  }).join("");
+
   return `
-    ${state.tickets.length ? `<div class="card-group">${state.tickets.map(tk => `
-      <div class="row ticket-row">
-        ${tk.link
-          ? `<a class="ticket-main" href="${esc(tk.link)}"${/^https?:/i.test(tk.link) ? "" : ` target="_blank" rel="noopener"`}>${body(tk)}</a>`
-          : `<div class="ticket-main">${body(tk)}</div>`}
-        <button class="edit-btn" data-edit-ticket="${tk.id}">✎</button>
-      </div>`).join("")}</div>` : `<div class="empty">Guarda aquí vuelos, entradas de museos, reservas…</div>`}
-    <button class="add-btn" data-add-ticket>＋ Añadir reserva</button>`;
+    <div class="tk-hero">
+      <div class="tk-hero-top">
+        <span class="tk-eyebrow">${esc(state.trip.city || "Viaje")} · Entradas</span>
+        <span class="tk-count">${sorted.length} ${sorted.length === 1 ? "pase" : "pases"}</span>
+      </div>
+      <div class="tk-hero-title">Entradas y reservas</div>
+      <div class="tk-hero-sub">${pdfCount ? `${pdfCount} ${pdfCount === 1 ? "PDF disponible" : "PDFs disponibles"} sin conexión · ordenadas por fecha` : "Tus entradas y reservas en un mismo sitio"}</div>
+    </div>
+
+    ${sorted.length ? `<div class="tk-list">${cards}</div>` : `<div class="empty">Todavía no has añadido ninguna entrada o reserva.</div>`}
+    <button class="wt-add tk-add" type="button" data-add-ticket>+ Añadir entrada o reserva</button>`;
 }
 
 function viewGuide() {

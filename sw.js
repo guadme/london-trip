@@ -1,9 +1,9 @@
-const CACHE = "londres-v40";
+const CACHE = "londres-v41";
 const ASSETS = [
   "./",
   "index.html",
-  "styles.css?v=40",
-  "app.js?v=40",
+  "styles.css?v=41",
+  "app.js?v=41",
   "manifest.webmanifest",
   "icons/icon-180.png",
   "icons/icon-192.png",

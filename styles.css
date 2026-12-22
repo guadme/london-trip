@@ -1056,6 +1056,42 @@ a.ticket-main:active { background: var(--bg); }
   font-family: var(--font); font-size: 12.5px; font-weight: 600;
   padding: 4px 6px; cursor: pointer;
 }
+.wx-now-card {
+  background: var(--surface); border: .5px solid var(--hairline);
+  border-radius: 22px; padding: 16px 16px 14px; box-shadow: var(--shadow);
+}
+.wx-now-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 14px;
+}
+.wx-now-main { display: flex; align-items: center; gap: 12px; }
+.wx-now-temp {
+  font-size: 40px; font-weight: 800; letter-spacing: -.04em; line-height: 1;
+  color: var(--text); font-variant-numeric: tabular-nums;
+}
+.wx-now-cond { display: flex; flex-direction: column; gap: 3px; }
+.wx-now-cond b { font-size: 15.5px; font-weight: 700; color: var(--text); }
+.wx-now-cond span {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.wx-live-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+  display: inline-block; animation: fpPulse 1.8s ease-in-out infinite;
+}
+.wx-now-ico { font-size: 34px; line-height: 1; }
+.wx-now-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+}
+.wx-stat {
+  background: var(--bg); border-radius: 13px; padding: 8px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;
+}
+.wx-stat span { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.wx-stat b { font-size: 13px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.wx-now-foot {
+  margin-top: 10px; font-size: 11.5px; color: var(--muted); text-align: center;
+}
 .wx-card {
   background: var(--surface); border: .5px solid var(--hairline);
   border-radius: 20px; padding: 10px 8px; box-shadow: var(--shadow);
@@ -1244,6 +1280,82 @@ a.ticket-main:active { background: var(--bg); }
 }
 .wt-add:active { transform: scale(.985); background: var(--accent-soft); }
 
+/* Tickets / Wallet passes (neutral minimal) */
+.tk-hero {
+  border-radius: 22px; padding: 16px 18px; margin-bottom: 14px;
+  background: var(--surface);
+  border: .5px solid var(--hairline); box-shadow: var(--shadow);
+}
+.tk-hero-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 6px;
+}
+.tk-eyebrow {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--muted);
+}
+.tk-count {
+  font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+  background: var(--bg); color: var(--text-2);
+}
+.tk-hero-title { font-size: 20px; font-weight: 750; letter-spacing: -.025em; color: var(--text); }
+.tk-hero-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+
+.tk-list { display: flex; flex-direction: column; gap: 12px; }
+.tk-pass {
+  position: relative; overflow: hidden;
+  border-radius: 22px; background: var(--surface);
+  border: .5px solid var(--hairline); box-shadow: var(--shadow);
+}
+.tk-top { padding: 15px 17px 12px; }
+.tk-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 8px;
+}
+.tk-type {
+  font-size: 11.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase;
+  color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.tk-head-r { display: flex; align-items: center; gap: 6px; }
+.tk-date {
+  font-size: 12px; font-weight: 600; color: var(--text);
+  padding: 3px 9px; border-radius: 999px; background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+.tk-edit {
+  width: 26px; height: 26px; border-radius: 50%; border: 0;
+  background: var(--bg); color: var(--muted); font-size: 12px; cursor: pointer;
+}
+.tk-title {
+  font-size: 17px; font-weight: 700; letter-spacing: -.02em;
+  color: var(--text); margin: 0; line-height: 1.25;
+}
+.tk-notes {
+  font-size: 12.5px; color: var(--muted); margin: 5px 0 0; line-height: 1.42;
+}
+.tk-perf {
+  position: relative; height: 14px; display: flex; align-items: center; padding: 0 16px;
+}
+.tk-perf span {
+  width: 100%; border-top: 1px dashed var(--hairline);
+}
+.tk-perf::before, .tk-perf::after {
+  content: ""; position: absolute; top: 50%; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--bg); transform: translateY(-50%);
+}
+.tk-perf::before { left: -7px; }
+.tk-perf::after  { right: -7px; }
+.tk-foot { padding: 4px 16px 14px; }
+.tk-cta {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; border-radius: 13px; text-decoration: none;
+  background: var(--bg); border: .5px solid var(--hairline); color: var(--text);
+  font-size: 13.5px; font-weight: 600; transition: transform .14s ease, background .14s ease;
+}
+.tk-cta:active { transform: scale(.985); }
+.tk-arr { font-size: 14px; color: var(--muted); font-weight: 600; }
+.tk-add { color: var(--text-2); font-weight: 600; font-size: 14.5px; }
+
 @media (min-width: 560px) {
   .grid-panel { grid-template-columns: repeat(3, 1fr); }
 }
@@ -1299,5 +1411,6 @@ a.ticket-main:active { background: var(--bg); }
   .ph-pron, .ph-btn, .tr-lang, .tr-ta, .wx-day, .fx-field, .fx-chip, .sos-num, .wt-ico, .wt-del { background: rgba(255,255,255,.06); }
   .wt-card .chev { color: rgba(255,255,255,.28); }
   .gd-hero { background: linear-gradient(165deg, #1C1C1E 0%, #2A1416 100%); }
+  .tk-count, .tk-date, .tk-edit, .tk-cta, .wx-stat { background: rgba(255,255,255,.06); }
   .sos-card.red .sos-num { background: rgba(255,69,58,.22); color: #FF6961; }
 }
