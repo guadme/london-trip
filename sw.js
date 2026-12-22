@@ -1,4 +1,4 @@
-const CACHE = "londres-v28";
+const CACHE = "londres-v29";
 const ASSETS = [
   "./",
   "index.html",
@@ -9,13 +9,7 @@ const ASSETS = [
   "icons/icon-192.png",
   "icons/icon-512.png",
   "tickets/nhm-admission-2026-12-30.pdf",
-  "tickets/british-museum-2026-12-31.pdf",
-  "img/food/ralphs-1.jpg", "img/food/ralphs-2.jpg", "img/food/ralphs-3.jpg",
-  "img/food/joejuice-1.jpg", "img/food/joejuice-2.jpg", "img/food/joejuice-3.jpg",
-  "img/food/meathead-1.jpg", "img/food/meathead-2.jpg", "img/food/meathead-3.jpg",
-  "img/food/swissbutter-1.jpg", "img/food/swissbutter-2.jpg", "img/food/swissbutter-3.jpg",
-  "img/food/junk-1.jpg", "img/food/junk-2.jpg", "img/food/junk-3.jpg",
-  "img/food/krispy-1.jpg", "img/food/krispy-2.jpg", "img/food/krispy-3.jpg"
+  "tickets/british-museum-2026-12-31.pdf"
 ];
 
 self.addEventListener("install", e => {
