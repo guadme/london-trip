@@ -71,11 +71,11 @@ const DEFAULT_DATA = {
     ]}
   ],
   restaurants: [
-    { id: "r-joejuice", day: "d1", name: "Joe & The Juice", zone: "Soho / Covent Garden / centro", cuisine: "Zumos, café y sándwiches", price: "£", res: false, maps: mq("Joe & The Juice, Dean Street, Soho, London"), notes: "Cadena danesa con muchas tiendas (Dean St, Broadwick St, Garrick St…) · Ideal para parar durante las luces del 27 dic o desayunar el 31 dic por Covent Garden" },
-    { id: "r-meathead", day: "d2", name: "Meat Head Mexican", zone: "Camden Market", cuisine: "Mexicana · tacos de birria", price: "£", res: false, maps: mq("Meat Head Mexican, Camden Lock Place, London"), notes: "Puesto en Camden Market (West Yard) · Birria tacos y nachos · Lun-vie 11:00-18:00, fin de semana hasta 19:00 · Encaja con la cena en Camden del 28 dic" },
-    { id: "r-swissbutter", day: "d3", name: "Swiss Butter", zone: "South Kensington / Holborn", cuisine: "Steakhouse", price: "££", res: false, maps: mq("Swiss Butter, 128 Gloucester Road, London"), notes: "Carne con su salsa secreta de mantequilla · La sede de Gloucester Road pilla perfecta tras Harrods el 29 dic (o junto al NHM el 30 dic) · Suele haber cola, ir pronto" },
-    { id: "r-junk", day: "d4", name: "Junk Smash Burgers", zone: "Spitalfields / Soho / Covent Garden", cuisine: "Smash burgers", price: "££", res: false, maps: mq("Junk Smash Burgers, Spitalfields, London"), notes: "Cadena parisina de smash burgers; la sede de Spitalfields está a 5 min de The Garden at 120 / Liverpool St (cena del 30 dic) · Sin reserva, walk-in" },
-    { id: "r-krispy", day: "", name: "Krispy Kreme", zone: "Varias zonas", cuisine: "Donuts", price: "£", res: false, maps: mq("Krispy Kreme London"), notes: "Donuts · Tiendas repartidas por todo Londres; capricho rápido entre paradas cualquier día" }
+    { id: "r-joejuice", day: "d1", name: "Joe & The Juice", zone: "Soho / Covent Garden / centro", cuisine: "Zumos, café y sándwiches", price: "£", res: false, maps: mq("Joe & The Juice, Dean Street, Soho, London"), photos: ["img/food/joejuice-1.jpg", "img/food/joejuice-2.jpg", "img/food/joejuice-3.jpg"], notes: "Cadena danesa con muchas tiendas (Dean St, Broadwick St, Garrick St…) · Ideal para parar durante las luces del 27 dic o desayunar el 31 dic por Covent Garden" },
+    { id: "r-meathead", day: "d2", name: "Meat Head Mexican", zone: "Camden Market", cuisine: "Mexicana · tacos de birria", price: "£", res: false, maps: mq("Meat Head Mexican, Camden Lock Place, London"), photos: ["img/food/meathead-1.jpg", "img/food/meathead-2.jpg", "img/food/meathead-3.jpg"], notes: "Puesto en Camden Market (West Yard) · Birria tacos y nachos · Lun-vie 11:00-18:00, fin de semana hasta 19:00 · Encaja con la cena en Camden del 28 dic" },
+    { id: "r-swissbutter", day: "d3", name: "Swiss Butter", zone: "South Kensington / Holborn", cuisine: "Steakhouse", price: "££", res: false, maps: mq("Swiss Butter, 128 Gloucester Road, London"), photos: ["img/food/swissbutter-1.jpg", "img/food/swissbutter-2.jpg", "img/food/swissbutter-3.jpg"], notes: "Carne con su salsa secreta de mantequilla · La sede de Gloucester Road pilla perfecta tras Harrods el 29 dic (o junto al NHM el 30 dic) · Suele haber cola, ir pronto" },
+    { id: "r-junk", day: "d4", name: "Junk Smash Burgers", zone: "Spitalfields / Soho / Covent Garden", cuisine: "Smash burgers", price: "££", res: false, maps: mq("Junk Smash Burgers, Spitalfields, London"), photos: ["img/food/junk-1.jpg", "img/food/junk-2.jpg", "img/food/junk-3.jpg"], notes: "Cadena parisina de smash burgers; la sede de Spitalfields está a 5 min de The Garden at 120 / Liverpool St (cena del 30 dic) · Sin reserva, walk-in" },
+    { id: "r-krispy", day: "", name: "Krispy Kreme", zone: "Varias zonas", cuisine: "Donuts", price: "£", res: false, maps: mq("Krispy Kreme London"), photos: ["img/food/krispy-1.jpg", "img/food/krispy-2.jpg", "img/food/krispy-3.jpg"], notes: "Donuts · Tiendas repartidas por todo Londres; capricho rápido entre paradas cualquier día" }
   ],
   tickets: [
     { id: "tk-nhm", title: "Natural History Museum · Admission", type: "visita", date: "2026-12-30", code: "8311333", link: "tickets/nhm-admission-2026-12-30.pdf", notes: "15:45 · Adult - Free x 2 · Ref 1001401807012053389 · South Kensington" },
@@ -147,7 +147,10 @@ function load() {
         DEFAULT_DATA[k].forEach(d => {
           const ex = merged[k].find(x => x.id === d.id);
           if (!ex) merged[k].push(JSON.parse(JSON.stringify(d)));
-          else if (k === "restaurants" && ex.day === undefined && d.day !== undefined) ex.day = d.day;
+          else if (k === "restaurants") {
+            if (ex.day === undefined && d.day !== undefined) ex.day = d.day;
+            if (!ex.photos && d.photos) ex.photos = [...d.photos];
+          }
         });
       });
       merged.schema = DEFAULT_DATA.schema;
@@ -551,6 +554,13 @@ function viewFood() {
         <div class="fc-name">${esc(r.name)}</div>
         ${(r.zone || r.cuisine) ? `<div class="fc-meta">${[r.zone ? "📍 " + r.zone : "", r.cuisine].filter(Boolean).map(esc).join(" · ")}</div>` : ""}
         ${r.notes ? `<div class="fc-notes">${esc(r.notes)}</div>` : ""}
+        ${(r.photos && r.photos.length) ? `
+        <details class="fc-photos">
+          <summary><span>📷 Ver fotos (${r.photos.length})</span><span class="chev">›</span></summary>
+          <div class="fc-gallery">
+            ${r.photos.map((src, i) => `<button class="fc-thumb" type="button" data-lightbox="${esc(src)}" data-caption="${esc(r.name)}"><img src="${esc(src)}" alt="${esc(r.name)} foto ${i + 1}" loading="lazy"></button>`).join("")}
+          </div>
+        </details>` : ""}
         ${r.maps ? `<div class="fc-foot"><a class="tl-btn" href="${esc(r.maps)}" target="_blank" rel="noopener">${mapsIcon} Abrir en Maps</a></div>` : ""}
       </div>`;
     }).join("")}</div>` : `<div class="empty">No hay sitios guardados para este día.<br>Puedes añadir uno o ver todos arriba.</div>`}
@@ -995,6 +1005,7 @@ function bindView(view) {
   });
 
   view.querySelectorAll("[data-food-day]").forEach(b => b.onclick = () => { foodDayFilter = b.dataset.foodDay; render(); });
+  view.querySelectorAll("[data-lightbox]").forEach(b => b.onclick = () => openLightbox(b.dataset.lightbox, b.dataset.caption));
 
   const restFields = () => [
     { k: "name", label: "Nombre" },
@@ -1075,6 +1086,14 @@ function stopFields() {
     { k: "maps", label: "Enlace de Maps", type: "url" },
     { k: "notes", label: "Notas", type: "textarea", ph: "Entradas, duración, consejos…" }
   ];
+}
+
+function openLightbox(src, caption) {
+  const el = document.createElement("div");
+  el.className = "lightbox";
+  el.innerHTML = `<button class="lb-close" aria-label="Cerrar">✕</button><img src="${esc(src)}" alt="${esc(caption || "")}">${caption ? `<div class="lb-cap">${esc(caption)}</div>` : ""}`;
+  el.onclick = () => el.remove();
+  document.body.appendChild(el);
 }
 
 /* ---------- Service worker ---------- */

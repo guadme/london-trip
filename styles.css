@@ -864,6 +864,52 @@ a.ticket-main:active { background: var(--bg); }
   display: flex; align-items: center; gap: 8px; margin-top: 11px;
 }
 
+.fc-photos {
+  margin-top: 10px; border-radius: 14px; background: var(--bg);
+  border: .5px solid var(--hairline); overflow: hidden;
+}
+.fc-photos summary {
+  list-style: none; cursor: pointer; padding: 9px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; font-weight: 600; color: var(--text-2);
+}
+.fc-photos summary::-webkit-details-marker { display: none; }
+.fc-photos summary .chev { color: var(--muted); font-size: 17px; transition: transform .18s ease; }
+.fc-photos[open] summary .chev { transform: rotate(90deg); }
+.fc-gallery {
+  display: flex; gap: 8px; overflow-x: auto; padding: 0 10px 10px;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+.fc-gallery::-webkit-scrollbar { display: none; }
+.fc-thumb {
+  flex: 0 0 148px; height: 112px; padding: 0; border: 0; border-radius: 11px;
+  overflow: hidden; background: var(--surface); cursor: pointer;
+  scroll-snap-align: start; box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.fc-thumb img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .2s ease;
+}
+.fc-thumb:active img { transform: scale(.96); }
+
+.lightbox {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgba(0,0,0,.88); backdrop-filter: blur(8px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 20px; gap: 12px; animation: fpIn .16s ease;
+}
+.lightbox img {
+  max-width: 100%; max-height: 78vh; border-radius: 16px;
+  object-fit: contain; box-shadow: 0 12px 36px rgba(0,0,0,.45);
+}
+.lb-cap { color: #fff; font-size: 15px; font-weight: 600; text-align: center; }
+.lb-close {
+  position: absolute; top: calc(env(safe-area-inset-top) + 14px); right: 16px;
+  width: 36px; height: 36px; border-radius: 50%; border: 0;
+  background: rgba(255,255,255,.18); color: #fff; font-size: 17px; cursor: pointer;
+}
+
 @media (min-width: 560px) {
   .grid-panel { grid-template-columns: repeat(3, 1fr); }
 }
@@ -912,4 +958,5 @@ a.ticket-main:active { background: var(--bg); }
   .food-hero { background: linear-gradient(165deg, #1C1C1E 0%, #2A1C0D 100%); }
   .food-count, .fc-day { background: rgba(255,149,0,.22); color: #FFB340; }
   .fc-day.any { background: rgba(255,255,255,.08); color: var(--muted); }
+  .fc-photos { background: rgba(255,255,255,.05); }
 }
