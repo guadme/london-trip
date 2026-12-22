@@ -1075,6 +1075,36 @@ a.ticket-main:active { background: var(--bg); }
 .wx-inline-ico { font-size: 20px; line-height: 1; }
 .wx-inline-txt b { color: var(--text); }
 
+/* Currency converter */
+.fx-rate { font-size: 12px; font-weight: 600; color: var(--muted); }
+.fx-card {
+  background: var(--surface); border: .5px solid var(--hairline);
+  border-radius: 20px; padding: 13px 14px; box-shadow: var(--shadow);
+}
+.fx-row { display: flex; align-items: center; gap: 8px; }
+.fx-field {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;
+  background: var(--bg); border-radius: 14px; padding: 8px 11px;
+  border: .5px solid var(--hairline);
+}
+.fx-field:focus-within { border-color: var(--accent); background: var(--surface); }
+.fx-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+.fx-inp {
+  width: 100%; border: 0; background: transparent; color: var(--text);
+  font-family: var(--font); font-size: 19px; font-weight: 700;
+  outline: none; letter-spacing: -.01em;
+}
+.fx-eq { font-size: 16px; font-weight: 700; color: var(--muted); flex-shrink: 0; }
+.fx-quick { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.fx-quick::-webkit-scrollbar { display: none; }
+.fx-chip {
+  flex: 1; padding: 6px 8px; border: 0; border-radius: 10px;
+  background: var(--bg); color: var(--text-2); font-family: var(--font);
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+  transition: transform .12s ease;
+}
+.fx-chip:active { transform: scale(.95); }
+
 @media (min-width: 560px) {
   .grid-panel { grid-template-columns: repeat(3, 1fr); }
 }
@@ -1127,5 +1157,5 @@ a.ticket-main:active { background: var(--bg); }
   .ph-hero, .tr-res { background: linear-gradient(165deg, #1C1C1E 0%, #15182E 100%); }
   .ph-count, .ph-cat, .ph-btn.speak, .tr-swap { background: rgba(125,122,255,.22); color: #A6A4FF; }
   .tr-res-lbl { color: #A6A4FF; }
-  .ph-pron, .ph-btn, .tr-lang, .tr-ta, .wx-day { background: rgba(255,255,255,.06); }
+  .ph-pron, .ph-btn, .tr-lang, .tr-ta, .wx-day, .fx-field, .fx-chip { background: rgba(255,255,255,.06); }
 }

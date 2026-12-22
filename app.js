@@ -313,6 +313,60 @@ let trBusy = false;
 let trErr = "";
 const routeDone = new Set();
 
+const FX_KEY = "londres-fx-v1";
+let fxState = { rate: 1.1941, date: "2026-12-21", updated: 0 };
+let fxGbp = "10";
+try {
+  const cfx = JSON.parse(localStorage.getItem(FX_KEY) || "null");
+  if (cfx && cfx.rate) fxState = { ...fxState, ...cfx };
+} catch (_) {}
+
+async function fetchFx(force = false) {
+  if (!force && fxState.updated && Date.now() - fxState.updated < 6 * 3600 * 1000) return;
+  try {
+    const r = await fetch("https://api.frankfurter.dev/v1/latest?base=GBP&symbols=EUR");
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j && j.rates && j.rates.EUR) {
+      fxState = { rate: j.rates.EUR, date: j.date || "", updated: Date.now() };
+      try { localStorage.setItem(FX_KEY, JSON.stringify(fxState)); } catch (_) {}
+      if (currentTab === "home") render();
+    }
+  } catch (_) {}
+}
+
+function fmtMoney(n) {
+  if (!isFinite(n)) return "";
+  return n.toFixed(2).replace(".", ",");
+}
+
+function fxCardHtml() {
+  const val = parseFloat(String(fxGbp).replace(",", "."));
+  const eur = isFinite(val) ? fmtMoney(val * fxState.rate) : "";
+  const rateLbl = `1 £ = ${fxState.rate.toFixed(2).replace(".", ",")} €`;
+  return `
+    <div class="wx-head">
+      <div class="section-title" style="margin:0">Conversor £ ↔ €</div>
+      <span class="fx-rate">${rateLbl}</span>
+    </div>
+    <div class="fx-card">
+      <div class="fx-row">
+        <label class="fx-field">
+          <span class="fx-lbl">🇬🇧 Libras (£)</span>
+          <input id="fx-gbp" class="fx-inp" type="text" inputmode="decimal" placeholder="0" value="${esc(fxGbp)}">
+        </label>
+        <span class="fx-eq">⇄</span>
+        <label class="fx-field">
+          <span class="fx-lbl">🇪🇺 Euros (€)</span>
+          <input id="fx-eur" class="fx-inp" type="text" inputmode="decimal" placeholder="0" value="${esc(eur)}">
+        </label>
+      </div>
+      <div class="fx-quick">
+        ${[5, 10, 15, 20, 30, 50].map(n => `<button class="fx-chip" type="button" data-fx-q="${n}">£${n}</button>`).join("")}
+      </div>
+    </div>`;
+}
+
 const WEATHER_KEY = "londres-weather-v1";
 let weatherState = { days: {}, updated: 0, loading: false, err: "" };
 try {
@@ -553,6 +607,8 @@ function viewHome() {
     </div>
 
     ${weatherStripHtml()}
+
+    ${fxCardHtml()}
 
     <div class="section-title">Atajos</div>
     <div class="panel">
@@ -1333,6 +1389,25 @@ function bindView(view) {
   view.querySelectorAll("[data-goto-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.gotoDay; currentTab = "itinerary"; render(); });
   const wxRef = view.querySelector("[data-wx-refresh]");
   if (wxRef) wxRef.onclick = () => fetchWeather(true);
+  const fxGbpInp = view.querySelector("#fx-gbp");
+  const fxEurInp = view.querySelector("#fx-eur");
+  if (fxGbpInp && fxEurInp) {
+    fxGbpInp.oninput = e => {
+      fxGbp = e.target.value;
+      const v = parseFloat(fxGbp.replace(",", "."));
+      fxEurInp.value = isFinite(v) ? fmtMoney(v * fxState.rate) : "";
+    };
+    fxEurInp.oninput = e => {
+      const v = parseFloat(e.target.value.replace(",", "."));
+      fxGbp = isFinite(v) ? fmtMoney(v / fxState.rate) : "";
+      fxGbpInp.value = fxGbp;
+    };
+    view.querySelectorAll("[data-fx-q]").forEach(b => b.onclick = () => {
+      fxGbp = b.dataset.fxQ;
+      fxGbpInp.value = fxGbp;
+      fxEurInp.value = fmtMoney(parseFloat(fxGbp) * fxState.rate);
+    });
+  }
 
   view.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.day; render(); });
   view.querySelectorAll("[data-tnav]").forEach(b => b.onclick = () => { transportSub = b.dataset.tnav || null; render(); });
@@ -1536,3 +1611,4 @@ if ("serviceWorker" in navigator) {
 
 render();
 fetchWeather();
+fetchFx();
