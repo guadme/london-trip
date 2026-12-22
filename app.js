@@ -85,6 +85,7 @@ const DEFAULT_DATA = {
     { id: "r-bunsik", day: "d1", name: "Bunsik", zone: "Chinatown (62 Charing Cross Rd) / Camden", cuisine: "Street food coreana · corn dogs", price: "£", res: false, maps: mq("Bunsik, 62 Charing Cross Road, London"), photos: ["img/food/bunsik-1.jpg", "img/food/bunsik-2.jpg"], notes: "Corn dogs coreanos de mozzarella o salchicha, pollo frito coreano, tteokbokki picante, kimbap y ramen · También en Camden (28 dic)" },
     { id: "r-dumplings", day: "d1", name: "Dumplings' Legend", zone: "Chinatown (15-16 Gerrard St)", cuisine: "China · dumplings y xiao long bao", price: "££", res: false, maps: mq("Dumplings' Legend, 15-16 Gerrard Street, Chinatown, London"), photos: ["img/food/dumplings-1.jpg", "img/food/dumplings-2.jpg"], notes: "Dumplings artesanales en el corazón de Chinatown, famosos por sus xiao long bao al vapor rellenos de carne y caldo" },
     { id: "r-benscookies", day: "d1", name: "Ben's Cookies", zone: "Covent Garden / Oxford St / Soho", cuisine: "Cookies recién horneadas", price: "£", res: false, maps: mq("Ben's Cookies, Covent Garden, London"), photos: ["img/food/benscookies-1.jpg", "img/food/benscookies-2.jpg"], notes: "Cookies grandes, gruesas y blanditas por dentro con trozos generosos de chocolate · Tienda clásica en The Market, Covent Garden" },
+    { id: "r-flatiron", day: "d1", name: "Flat Iron", zone: "Covent Garden (17-18 Henrietta St) / Soho / London Bridge", cuisine: "Steakhouse · filete flat iron", price: "££", res: false, maps: mq("Flat Iron, 17-18 Henrietta Street, Covent Garden, London"), photos: ["img/food/flatiron-1.jpg", "img/food/flatiron-2.jpg", "img/food/flatiron-3.jpg"], notes: "Famosísimo por su filete flat iron de gran calidad a precio contenido (~£14), palomitas de cortesía, guarniciones top (espinacas a la crema, patatas en grasa de ternera, mac & cheese) y helado de caramelo salado gratis al salir con la ficha de mini-cuchilla · También en Soho (17 Beak St), Shoreditch (30 dic) y London Bridge (31 dic)" },
 
     // 28 dic · Monumental + Camden
     { id: "r-meathead", day: "d2", name: "Meat Head Mexican", zone: "Camden Market (West Yard)", cuisine: "Mexicana · tacos de birria", price: "£", res: false, maps: mq("Meat Head Mexican, Camden Lock Place, London"), photos: ["img/food/meathead-1.jpg", "img/food/meathead-2.jpg", "img/food/meathead-3.jpg"], notes: "Puesto en Camden Market (West Yard) · Birria tacos y nachos · Lun-vie 11:00-18:00, fin de semana hasta 19:00 · Encaja con la cena en Camden del 28 dic" },
@@ -301,8 +302,15 @@ let selectedDay = null;
 let transportSub = null;
 let flightDir = "ida";
 let foodDayFilter = "all";
+let foodQuery = "";
 let phraseCat = "all";
 let phraseQuery = "";
+let phraseMode = "phrases";
+let trDir = "es|en";
+let trInput = "";
+let trOutput = "";
+let trBusy = false;
+let trErr = "";
 const routeDone = new Set();
 
 const PHRASE_CATS = [
@@ -458,8 +466,8 @@ function viewHome() {
       </button>`).join("")}
       <button class="tile" data-goto="phrases">
         <span class="tile-ico">${chatIcon}</span>
-        <span class="tile-label">Frases inglés</span>
-        <span class="tile-sub">${PHRASES.length} frases · audio</span>
+        <span class="tile-label">Inglés</span>
+        <span class="tile-sub">${PHRASES.length} frases · traductor</span>
       </button>
     </div>
 
@@ -610,12 +618,15 @@ function viewFood() {
     const dm = dayMap.get(r.day);
     return dm ? dm.idx : 998;
   };
+  const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const fq = norm(foodQuery.trim());
   const sorted = [...state.restaurants].sort((a, b) => dayOrder(a) - dayOrder(b));
-  const filtered = foodDayFilter === "all"
-    ? sorted
-    : foodDayFilter === "any"
-      ? sorted.filter(r => !r.day)
-      : sorted.filter(r => r.day === foodDayFilter);
+  const filtered = sorted.filter(r => {
+    if (foodDayFilter === "any" && r.day) return false;
+    if (foodDayFilter !== "all" && foodDayFilter !== "any" && r.day !== foodDayFilter) return false;
+    if (fq && !norm(r.name).includes(fq)) return false;
+    return true;
+  });
 
   const countFor = key => key === "all"
     ? state.restaurants.length
@@ -636,7 +647,10 @@ function viewFood() {
         <span class="food-count">${state.restaurants.length} ${state.restaurants.length === 1 ? "sitio" : "sitios"}</span>
       </div>
       <div class="food-hero-title">Dónde comer</div>
-      <div class="food-hero-sub">Ordenados por el día que mejor encajan según tu ruta · filtra por día abajo</div>
+      <div class="food-hero-sub">Ordenados por el día que mejor encajan según tu ruta · filtra por día o busca por nombre</div>
+      <div class="ph-search-wrap">
+        <input id="food-search" class="ph-search" type="search" placeholder="Buscar restaurante (ej. Flat Iron, Crème…)" value="${esc(foodQuery)}">
+      </div>
     </div>
 
     <div class="food-filter">
@@ -974,6 +988,117 @@ function viewTickets() {
 }
 
 function viewPhrases() {
+  return `
+    <button class="back-pill" data-goto="home">‹ Inicio</button>
+
+    <div class="seg-tabs">
+      <button class="seg-tab ${phraseMode === "phrases" ? "active" : ""}" data-ph-mode="phrases">
+        <b>Frases útiles</b>
+        <small>${PHRASES.length} frases · offline</small>
+      </button>
+      <button class="seg-tab ${phraseMode === "translate" ? "active" : ""}" data-ph-mode="translate">
+        <b>Traductor</b>
+        <small>ES ↔ EN en vivo</small>
+      </button>
+    </div>
+
+    ${phraseMode === "translate" ? viewTranslator() : viewPhraseList()}`;
+}
+
+function viewTranslator() {
+  const [sl, tl] = trDir.split("|");
+  const fromLbl = sl === "es" ? "🇪🇸 Español" : "🇬🇧 Inglés";
+  const toLbl = tl === "en" ? "🇬🇧 Inglés" : "🇪🇸 Español";
+  const hist = state.trHistory || [];
+  return `
+    <div class="tr-box">
+      <div class="tr-langs">
+        <span class="tr-lang">${fromLbl}</span>
+        <button class="tr-swap" type="button" data-tr-swap aria-label="Cambiar idioma">⇄</button>
+        <span class="tr-lang">${toLbl}</span>
+      </div>
+      <textarea id="tr-input" class="tr-ta" rows="3" placeholder="${sl === "es" ? "Escribe en español (ej. ¿Tenéis algo sin gluten?)" : "Write in English…"}">${esc(trInput)}</textarea>
+      <div class="tr-bar">
+        ${trInput ? `<button class="ph-btn" type="button" data-tr-clear>Limpiar</button>` : `<span></span>`}
+        <button class="tr-go" type="button" data-tr-go ${trBusy ? "disabled" : ""}>${trBusy ? "Traduciendo…" : "Traducir"}</button>
+      </div>
+    </div>
+
+    ${trErr ? `<div class="tr-err">${esc(trErr)}</div>` : ""}
+
+    ${trOutput ? `
+    <div class="tr-res">
+      <div class="tr-res-lbl">${toLbl}</div>
+      <div class="tr-res-txt">${esc(trOutput)}</div>
+      <div class="ph-actions">
+        <button class="ph-btn speak" type="button" data-speak="${esc(trOutput)}" data-speak-lang="${tl === "en" ? "en-GB" : "es-ES"}">🔊 Escuchar</button>
+        <button class="ph-btn" type="button" data-copy-ph="${esc(trOutput)}">📋 Copiar</button>
+        <button class="ph-btn" type="button" data-big-text="${esc(trOutput)}">⛶ Enseñar</button>
+      </div>
+    </div>` : ""}
+
+    ${hist.length ? `
+    <div class="section-title">Recientes</div>
+    <div class="ph-list">${hist.map((h, i) => `
+      <div class="ph-card">
+        <div class="ph-en">${esc(h.out)}</div>
+        <div class="ph-es">${esc(h.inp)}</div>
+        <div class="ph-actions">
+          <button class="ph-btn speak" type="button" data-speak="${esc(h.out)}" data-speak-lang="${h.tl === "en" ? "en-GB" : "es-ES"}">🔊 Escuchar</button>
+          <button class="ph-btn" type="button" data-copy-ph="${esc(h.out)}">📋 Copiar</button>
+        </div>
+      </div>`).join("")}</div>` : ""}`;
+}
+
+async function runTranslate() {
+  const txt = trInput.trim();
+  if (!txt) return;
+  const [sl, tl] = trDir.split("|");
+  trBusy = true; trErr = ""; render();
+  try {
+    let out = "";
+    // 1) Google Translate public endpoint (fast & accurate on mobile)
+    try {
+      const r1 = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&q=${encodeURIComponent(txt)}`);
+      if (r1.ok) {
+        const j1 = await r1.json();
+        if (Array.isArray(j1) && Array.isArray(j1[0])) {
+          out = j1[0].map(p => p[0] || "").join("").trim();
+        }
+      }
+    } catch (_) {}
+    // 2) Fallback: MyMemory API (prefer pure neural MT match, then exact target locale)
+    if (!out) {
+      const target = tl === "en" ? "en-GB" : "es-ES";
+      const r2 = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(txt)}&langpair=${sl}|${target}`);
+      if (r2.ok) {
+        const j2 = await r2.json();
+        const ms = j2.matches || [];
+        const pick = ms.find(m => m["created-by"] === "MT!" || m.model === "neural" || m.id === 0)
+          || ms.find(m => (m.target || "").toLowerCase() === target.toLowerCase() && m.translation);
+        out = ((pick && pick.translation) || (j2.responseData && j2.responseData.translatedText) || "").trim();
+      }
+    }
+    if (!out) throw new Error("Sin respuesta");
+    trOutput = out;
+    state.trHistory = [{ inp: txt, out, sl, tl }, ...(state.trHistory || []).filter(x => x.inp !== txt)].slice(0, 6);
+    save();
+  } catch (_) {
+    trErr = "No se pudo traducir ahora (necesita conexión a internet).";
+  } finally {
+    trBusy = false; render();
+  }
+}
+
+function openBigText(text) {
+  const el = document.createElement("div");
+  el.className = "lightbox";
+  el.innerHTML = `<button class="lb-close" aria-label="Cerrar">✕</button><div class="big-show">${esc(text)}</div><div class="lb-cap">Toca para cerrar</div>`;
+  el.onclick = () => el.remove();
+  document.body.appendChild(el);
+}
+
+function viewPhraseList() {
   const q = phraseQuery.trim().toLowerCase();
   const filtered = PHRASES.filter(p => {
     if (phraseCat !== "all" && p.cat !== phraseCat) return false;
@@ -984,8 +1109,6 @@ function viewPhrases() {
   const catLabel = id => (PHRASE_CATS.find(c => c.id === id) || {}).label || "";
 
   return `
-    <button class="back-pill" data-goto="home">‹ Inicio</button>
-
     <div class="ph-hero">
       <div class="ph-hero-top">
         <span class="ph-eyebrow"><i></i>Inglés útil · Londres</span>
@@ -1023,15 +1146,15 @@ function viewPhrases() {
       </div>`).join("")}</div>` : `<div class="empty">No hay frases que coincidan con «${esc(phraseQuery)}».</div>`}`;
 }
 
-function speakPhrase(text) {
+function speakPhrase(text, lang = "en-GB") {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-GB";
+  u.lang = lang;
   u.rate = 0.92;
   const voices = window.speechSynthesis.getVoices();
-  const uk = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en-gb"));
-  if (uk) u.voice = uk;
+  const pref = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.toLowerCase()));
+  if (pref) u.voice = pref;
   window.speechSynthesis.speak(u);
 }
 
@@ -1174,9 +1297,36 @@ function bindView(view) {
   });
 
   view.querySelectorAll("[data-food-day]").forEach(b => b.onclick = () => { foodDayFilter = b.dataset.foodDay; render(); });
+  const foodSearch = view.querySelector("#food-search");
+  if (foodSearch) {
+    foodSearch.oninput = e => {
+      foodQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const inp = document.getElementById("food-search");
+      if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+    };
+  }
   view.querySelectorAll("[data-lightbox]").forEach(b => b.onclick = () => openLightbox(b.dataset.lightbox, b.dataset.caption));
+  view.querySelectorAll("[data-ph-mode]").forEach(b => b.onclick = () => { phraseMode = b.dataset.phMode; render(); });
   view.querySelectorAll("[data-ph-cat]").forEach(b => b.onclick = () => { phraseCat = b.dataset.phCat; render(); });
-  view.querySelectorAll("[data-speak]").forEach(b => b.onclick = () => speakPhrase(b.dataset.speak));
+  view.querySelectorAll("[data-speak]").forEach(b => b.onclick = () => speakPhrase(b.dataset.speak, b.dataset.speakLang || "en-GB"));
+  view.querySelectorAll("[data-big-text]").forEach(b => b.onclick = () => openBigText(b.dataset.bigText));
+  const trSwap = view.querySelector("[data-tr-swap]");
+  if (trSwap) trSwap.onclick = () => {
+    trDir = trDir === "es|en" ? "en|es" : "es|en";
+    if (trOutput) { trInput = trOutput; trOutput = ""; }
+    trErr = ""; render();
+  };
+  const trClear = view.querySelector("[data-tr-clear]");
+  if (trClear) trClear.onclick = () => { trInput = ""; trOutput = ""; trErr = ""; render(); };
+  const trGo = view.querySelector("[data-tr-go]");
+  if (trGo) trGo.onclick = runTranslate;
+  const trTa = view.querySelector("#tr-input");
+  if (trTa) {
+    trTa.oninput = e => { trInput = e.target.value; };
+    trTa.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); runTranslate(); } };
+  }
   view.querySelectorAll("[data-copy-ph]").forEach(b => b.onclick = () => {
     const txt = b.dataset.copyPh;
     if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
