@@ -525,8 +525,8 @@ function render() {
 
   const view = document.getElementById("content");
   document.getElementById("view-title").textContent =
-    { home: state.trip.city || "Londres", itinerary: "Itinerario", food: "Comer", transport: "Transporte", tickets: "Tickets", checklist: "Checklist", phrases: "Inglés" }[currentTab];
-  view.innerHTML = { home: viewHome, itinerary: viewItinerary, food: viewFood, transport: viewTransport, tickets: viewTickets, checklist: viewChecklist, phrases: viewPhrases }[currentTab]();
+    { home: state.trip.city || "Londres", itinerary: "Itinerario", food: "Comer", transport: "Transporte", tickets: "Tickets", checklist: "Checklist", phrases: "Inglés", guide: "Guía UK" }[currentTab];
+  view.innerHTML = { home: viewHome, itinerary: viewItinerary, food: viewFood, transport: viewTransport, tickets: viewTickets, checklist: viewChecklist, phrases: viewPhrases, guide: viewGuide }[currentTab]();
   bindView(view);
   view.scrollTop = 0;
 }
@@ -628,6 +628,11 @@ function viewHome() {
         <span class="panel-txt"><b>El tiempo en Londres</b><small>Previsión actual</small></span>
         <span class="chev">›</span>
       </a>
+      <button class="panel-row" data-goto="guide">
+        <span class="panel-ico">🆘</span>
+        <span class="panel-txt"><b>Guía UK y emergencias</b><small>999, Consulado, propinas, festivos y baños</small></span>
+        <span class="chev">›</span>
+      </button>
       <a class="panel-row" href="https://tfl.gov.uk" target="_blank" rel="noopener">
         <span class="panel-ico">🚇</span>
         <span class="panel-txt"><b>Transport for London</b><small>Metro, buses y planificador</small></span>
@@ -1133,6 +1138,100 @@ function viewTickets() {
         <button class="edit-btn" data-edit-ticket="${tk.id}">✎</button>
       </div>`).join("")}</div>` : `<div class="empty">Guarda aquí vuelos, entradas de museos, reservas…</div>`}
     <button class="add-btn" data-add-ticket>＋ Añadir reserva</button>`;
+}
+
+function viewGuide() {
+  return `
+    <button class="back-pill" data-goto="home">‹ Inicio</button>
+
+    <div class="gd-hero">
+      <div class="gd-eyebrow"><i></i>100% offline · Reino Unido</div>
+      <div class="gd-title">Guía rápida UK y emergencias</div>
+      <div class="gd-sub">Teléfonos de urgencia, Consulado de España y trucos prácticos para Londres</div>
+    </div>
+
+    <div class="section-title">Emergencias (toca para llamar)</div>
+    <div class="gd-sos">
+      <a class="sos-card red" href="tel:999">
+        <span class="sos-num">999</span>
+        <span class="sos-lbl"><b>Emergencias</b><small>Policía · Ambulancia · Bomberos (también 112)</small></span>
+      </a>
+      <a class="sos-card blue" href="tel:111">
+        <span class="sos-num">111</span>
+        <span class="sos-lbl"><b>NHS Médico 24h</b><small>Urgencias no vitales y orientación médica</small></span>
+      </a>
+      <a class="sos-card" href="tel:101">
+        <span class="sos-num">101</span>
+        <span class="sos-lbl"><b>Policía no urgente</b><small>Robos sin peligro o pérdida de documentación</small></span>
+      </a>
+    </div>
+
+    <div class="gd-card">
+      <div class="gd-card-h">🇪🇸 Consulado de España en Londres</div>
+      <div class="gd-card-p"><b>20 Draycott Place, SW3 2RZ</b> · Metro Sloane Square. El móvil de emergencia consular es solo para situaciones graves o robo/pérdida de pasaporte fuera de horario.</div>
+      <div class="ph-actions">
+        <a class="ph-btn speak" href="tel:+447712764151">📞 Emergencia 24h</a>
+        <a class="ph-btn" href="tel:+442075898989">☎️ Oficina</a>
+        <a class="ph-btn" href="${mq("Consulate General of Spain, 20 Draycott Place, London SW3 2RZ")}" target="_blank" rel="noopener">📍 Maps</a>
+      </div>
+    </div>
+
+    <div class="section-title">Imprescindibles en Londres</div>
+    <div class="gd-list">
+      <div class="gd-card">
+        <div class="gd-card-h">💳 Tarjetas, efectivo y service charge</div>
+        <ul class="gd-ul">
+          <li><b>Casi todo es contactless / Apple Pay</b> (metro, pubs, mercados y tiendas). Apenas hace falta llevar libras en efectivo.</li>
+          <li>Si el datáfono pregunta moneda, <b>paga siempre en GBP (£)</b> para evitar el cambio malo del TPV.</li>
+          <li><b>Propinas:</b> los restaurantes suelen añadir un <b>12,5% de optional service charge</b> en la cuenta. Ya incluye la propina (no hace falta dejar extra y puedes pedir quitarlo si el servicio fue malo).</li>
+        </ul>
+      </div>
+
+      <div class="gd-card">
+        <div class="gd-card-h">🍺 Pubs y agua gratis</div>
+        <ul class="gd-ul">
+          <li><b>Tap water:</b> en cualquier restaurante o pub puedes pedir agua del grifo gratis (<i>"Tap water, please"</i>).</li>
+          <li>En los <b>pubs tradicionales</b> se pide y se paga directamente en la barra, no te atienden en la mesa.</li>
+        </ul>
+      </div>
+
+      <div class="gd-card">
+        <div class="gd-card-h">🎄 Festivos: 31 dic y 1 ene</div>
+        <ul class="gd-ul">
+          <li><b>31 dic (Nochevieja):</b> muchas tiendas cierran hacia las 18:00 y la zona del Támesis (Westminster / London Eye) se cierra al paso por los fuegos desde la tarde.</li>
+          <li><b>1 ene (Año Nuevo · Bank Holiday):</b> el metro y los trenes operan con horario de festivo/domingo; museos grandes suelen abrir, tiendas pequeñas pueden abrir más tarde. Para ir a Gatwick, sal con margen.</li>
+        </ul>
+      </div>
+
+      <div class="gd-card">
+        <div class="gd-card-h">🔌 Enchufes, hora y calle</div>
+        <ul class="gd-ul">
+          <li><b>Enchufe tipo G</b> (3 clavijas rectangulares). Recuerda activar el interruptor pequeño junto a cada enchufe en la pared.</li>
+          <li><b>Hora:</b> 1 hora menos que en España (GMT).</li>
+          <li><b>Al cruzar:</b> conducen por la izquierda — mira primero a la <b>derecha</b> (el suelo suele marcar <i>LOOK RIGHT</i>).</li>
+          <li><b>Escaleras del metro:</b> quieto a la derecha, camina por la izquierda.</li>
+        </ul>
+      </div>
+
+      <div class="gd-card">
+        <div class="gd-card-h">🚻 Baños gratis y farmacias</div>
+        <ul class="gd-ul">
+          <li><b>Baños gratuitos fiables:</b> museos públicos (British Museum, NHM, National Gallery), grandes almacenes (Harrods, Selfridges), Covent Garden Market y estaciones grandes (Victoria, King's Cross, Liverpool St).</li>
+          <li><b>Farmacias:</b> <b>Boots</b> y <b>Superdrug</b> están por todo el centro para medicamentos básicos sin receta.</li>
+        </ul>
+        <div class="ph-actions">
+          <a class="ph-btn" href="https://www.toiletmap.org.uk/" target="_blank" rel="noopener">🗺️ Mapa de baños UK</a>
+        </div>
+      </div>
+
+      <div class="gd-card">
+        <div class="gd-card-h">🛂 Documentación y sanidad</div>
+        <ul class="gd-ul">
+          <li>Para entrar en Reino Unido hace falta <b>pasaporte en vigor</b> (el DNI español no sirve) y <b>ETA</b> aprobada si aplica.</li>
+          <li>Lleva la <b>Tarjeta Sanitaria Europea (TSE)</b> o póliza de seguro de viaje en el móvil.</li>
+        </ul>
+      </div>
+    </div>`;
 }
 
 function viewPhrases() {
