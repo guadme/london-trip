@@ -79,6 +79,7 @@ const DEFAULT_DATA = {
   ],
   tickets: [
     { id: "tk-nhm", title: "Natural History Museum · Admission", type: "visita", date: "2026-12-30", code: "8311333", link: "tickets/nhm-admission-2026-12-30.pdf", notes: "15:45 · Adult - Free x 2 · Ref 1001401807012053389 · South Kensington" },
+    { id: "tk-bm", title: "British Museum · Admission", type: "visita", date: "2026-12-31", code: "12242854", link: "tickets/british-museum-2026-12-31.pdf", notes: "12:40 · Admission Standard x2 · Gratis (£0) · Tickets 120545212 y 120545213 · Llegar a la hora de entrada" },
     { id: "tk-moco", title: "Moco Museum · Groupon", type: "visita", date: "2026-12-29", link: "https://www.groupon.co.uk/mygroupons", notes: "Reserva en la app de Groupon · Mis compras → My Groupons · Visita 15:15 en Marble Arch" }
   ],
   notes: [
