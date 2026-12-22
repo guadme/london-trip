@@ -1,9 +1,9 @@
-const CACHE = "londres-v39";
+const CACHE = "londres-v40";
 const ASSETS = [
   "./",
   "index.html",
-  "styles.css",
-  "app.js",
+  "styles.css?v=40",
+  "app.js?v=40",
   "manifest.webmanifest",
   "icons/icon-180.png",
   "icons/icon-192.png",
@@ -28,8 +28,9 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // enlaces externos → red
+  const isCode = /\.(html|css|js)$/.test(url.pathname) || url.pathname.endsWith("/");
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(e.request, isCode ? { cache: "no-cache" } : undefined).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;
