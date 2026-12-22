@@ -172,8 +172,8 @@ const FLIGHTS = {
     terminal: "South (S)", aircraft: "A321neo", arriveAirport: "08:00",
     depDate: new Date("2026-12-27T10:05:00+01:00"),
     arrDate: new Date("2026-12-27T11:40:00+00:00"),
-    bagTitle: "Mochila bajo asiento",
-    bagSub: "40×30×20 cm incluida. Maleta de cabina solo con Priority.",
+    bagTitle: "Cabina + mochila",
+    bagSub: "Maleta cabina 55×40×23 cm (máx. 10 kg) + bolso bajo asiento 40×30×20 cm.",
     checkinTitle: "Online obligatorio",
     checkinSub: "Gratis 24 h antes (o 30 días con asiento). En aeropuerto es de pago.",
     tips: [
@@ -199,8 +199,8 @@ const FLIGHTS = {
     terminal: "North (N)", aircraft: "A319/320", arriveAirport: "15:20",
     depDate: new Date("2027-01-01T17:20:00+00:00"),
     arrDate: new Date("2027-01-01T20:40:00+01:00"),
-    bagTitle: "Bolso bajo asiento",
-    bagSub: "45×36×20 cm incluido. Maleta grande de cabina es de pago.",
+    bagTitle: "Cabina + bolso",
+    bagSub: "Maleta cabina 56×45×25 cm (máx. 15 kg) + bolso bajo asiento 45×36×20 cm.",
     checkinTitle: "Desde 30 días antes",
     checkinSub: "Hazlo en la app de easyJet y guarda la tarjeta en Apple Wallet.",
     tips: [
