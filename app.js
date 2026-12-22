@@ -313,6 +313,87 @@ let trBusy = false;
 let trErr = "";
 const routeDone = new Set();
 
+const WEATHER_KEY = "londres-weather-v1";
+let weatherState = { days: {}, updated: 0, loading: false, err: "" };
+try {
+  const cached = JSON.parse(localStorage.getItem(WEATHER_KEY) || "null");
+  if (cached && cached.days) weatherState = { ...weatherState, ...cached };
+} catch (_) {}
+
+function wmoInfo(code) {
+  if (code === 0) return { ico: "☀️", txt: "Despejado" };
+  if (code === 1 || code === 2) return { ico: "⛅", txt: "Poco nuboso" };
+  if (code === 3) return { ico: "☁️", txt: "Nublado" };
+  if (code === 45 || code === 48) return { ico: "🌫️", txt: "Niebla" };
+  if (code >= 51 && code <= 57) return { ico: "🌦️", txt: "Llovizna" };
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { ico: "🌧️", txt: "Lluvia" };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { ico: "❄️", txt: "Nieve" };
+  if (code >= 95) return { ico: "⛈️", txt: "Tormenta" };
+  return { ico: "🌤️", txt: "Variable" };
+}
+
+function isoDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+async function fetchWeather(force = false) {
+  if (weatherState.loading) return;
+  if (!force && weatherState.updated && Date.now() - weatherState.updated < 30 * 60 * 1000 && Object.keys(weatherState.days).length) return;
+  const start = state.trip.start || "2026-12-27";
+  const end = state.trip.end || "2027-01-01";
+  weatherState.loading = true; weatherState.err = "";
+  if (currentTab === "home" || currentTab === "itinerary") render();
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FLondon&start_date=${start}&end_date=${end}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const dl = data.daily || {};
+    const days = {};
+    (dl.time || []).forEach((t, i) => {
+      days[t] = {
+        code: dl.weather_code[i],
+        max: Math.round(dl.temperature_2m_max[i]),
+        min: Math.round(dl.temperature_2m_min[i]),
+        rain: dl.precipitation_probability_max ? dl.precipitation_probability_max[i] : null
+      };
+    });
+    weatherState = { days, updated: Date.now(), loading: false, err: "" };
+    try { localStorage.setItem(WEATHER_KEY, JSON.stringify({ days, updated: weatherState.updated })); } catch (_) {}
+  } catch (_) {
+    weatherState.loading = false;
+    if (!Object.keys(weatherState.days).length) weatherState.err = "Sin conexión para cargar el tiempo";
+  }
+  if (currentTab === "home" || currentTab === "itinerary") render();
+}
+
+function weatherStripHtml() {
+  const items = state.days.map((d, i) => {
+    const dt = dayDate(i);
+    if (!dt) return null;
+    const key = isoDate(dt);
+    const w = weatherState.days[key];
+    return { dayId: d.id, dow: DOW[dt.getDay()], num: dt.getDate(), w };
+  }).filter(Boolean);
+  const hasData = items.some(x => x.w);
+  return `
+    <div class="wx-head">
+      <div class="section-title" style="margin:0">El tiempo en Londres</div>
+      <button class="wx-ref" type="button" data-wx-refresh aria-label="Actualizar tiempo">${weatherState.loading ? "Actualizando…" : "↻ Actualizar"}</button>
+    </div>
+    <div class="wx-card">
+      ${hasData ? `<div class="wx-strip">${items.map(x => {
+        const info = x.w ? wmoInfo(x.w.code) : { ico: "·", txt: "" };
+        return `<button class="wx-day" type="button" data-goto-day="${x.dayId}">
+          <span class="wx-dow">${x.dow} ${x.num}</span>
+          <span class="wx-ico">${info.ico}</span>
+          <span class="wx-temp"><b>${x.w ? x.w.max + "°" : "—"}</b><small>${x.w ? x.w.min + "°" : ""}</small></span>
+          ${x.w && x.w.rain != null ? `<span class="wx-rain">💧${x.w.rain}%</span>` : ""}
+        </button>`;
+      }).join("")}</div>` : `<div class="wx-empty">${weatherState.loading ? "Cargando previsión de Londres…" : esc(weatherState.err || "Previsión no disponible")}</div>`}
+    </div>`;
+}
+
 const PHRASE_CATS = [
   { id: "rest", label: "🍽️ Restaurante" },
   { id: "cafe", label: "☕ Café y Pub" },
@@ -471,6 +552,8 @@ function viewHome() {
       </button>
     </div>
 
+    ${weatherStripHtml()}
+
     <div class="section-title">Atajos</div>
     <div class="panel">
       ${t.aptUrl ? `
@@ -554,6 +637,14 @@ function viewItinerary() {
       ? `<div class="map-card"><div class="map-head">Mapa</div><iframe class="day-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${places[0]}&output=embed"></iframe></div>`
       : "";
 
+  const wxDay = dt ? weatherState.days[isoDate(dt)] : null;
+  const wxInfo = wxDay ? wmoInfo(wxDay.code) : null;
+  const wxBanner = wxDay ? `
+    <div class="wx-inline">
+      <span class="wx-inline-ico">${wxInfo.ico}</span>
+      <span class="wx-inline-txt"><b>${wxInfo.txt}</b> · Máx ${wxDay.max}° / Mín ${wxDay.min}°${wxDay.rain != null ? ` · 💧 ${wxDay.rain}% lluvia` : ""}</span>
+    </div>` : "";
+
   return `
     <div class="week-wrap">
       <div class="week-strip">
@@ -569,6 +660,7 @@ function viewItinerary() {
       </div>
       <button class="dh-edit" data-edit-day="${day.id}" aria-label="Editar día">✎</button>
     </div>
+    ${wxBanner}
     ${day.items.length
       ? `<div class="timeline">${day.items.map(it => tlItem(it, day.id)).join("")}</div>`
       : `<div class="empty">Día sin plan todavía.</div>`}
@@ -1238,6 +1330,9 @@ function bindView(view) {
   document.getElementById("settings-btn").onclick = openSettings;
   view.querySelectorAll("[data-open-settings]").forEach(b => b.onclick = openSettings);
   view.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { currentTab = b.dataset.goto; render(); });
+  view.querySelectorAll("[data-goto-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.gotoDay; currentTab = "itinerary"; render(); });
+  const wxRef = view.querySelector("[data-wx-refresh]");
+  if (wxRef) wxRef.onclick = () => fetchWeather(true);
 
   view.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.day; render(); });
   view.querySelectorAll("[data-tnav]").forEach(b => b.onclick = () => { transportSub = b.dataset.tnav || null; render(); });
@@ -1440,3 +1535,4 @@ if ("serviceWorker" in navigator) {
 }
 
 render();
+fetchWeather();

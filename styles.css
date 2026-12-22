@@ -1035,6 +1035,46 @@ a.ticket-main:active { background: var(--bg); }
   text-align: center; max-width: 92vw; letter-spacing: -.02em;
 }
 
+/* Weather */
+.wx-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 22px 0 8px;
+}
+.wx-ref {
+  border: 0; background: none; color: var(--accent);
+  font-family: var(--font); font-size: 12.5px; font-weight: 600;
+  padding: 4px 6px; cursor: pointer;
+}
+.wx-card {
+  background: var(--surface); border: .5px solid var(--hairline);
+  border-radius: 20px; padding: 10px 8px; box-shadow: var(--shadow);
+}
+.wx-strip {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px;
+}
+.wx-day {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 2px; border: 0; border-radius: 14px; background: var(--bg);
+  color: var(--text); font-family: var(--font); cursor: pointer;
+  transition: transform .14s ease;
+}
+.wx-day:active { transform: scale(.95); }
+.wx-dow { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .01em; }
+.wx-ico { font-size: 20px; line-height: 1.1; }
+.wx-temp { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.wx-temp b { font-size: 13.5px; font-weight: 700; }
+.wx-temp small { font-size: 11px; color: var(--muted); }
+.wx-rain { font-size: 10px; font-weight: 600; color: var(--accent); }
+.wx-empty { text-align: center; padding: 14px; font-size: 13px; color: var(--muted); }
+.wx-inline {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: .5px solid var(--hairline);
+  border-radius: 14px; padding: 10px 13px; margin-bottom: 14px;
+  box-shadow: var(--shadow); font-size: 13.5px; color: var(--text-2);
+}
+.wx-inline-ico { font-size: 20px; line-height: 1; }
+.wx-inline-txt b { color: var(--text); }
+
 @media (min-width: 560px) {
   .grid-panel { grid-template-columns: repeat(3, 1fr); }
 }
@@ -1087,5 +1127,5 @@ a.ticket-main:active { background: var(--bg); }
   .ph-hero, .tr-res { background: linear-gradient(165deg, #1C1C1E 0%, #15182E 100%); }
   .ph-count, .ph-cat, .ph-btn.speak, .tr-swap { background: rgba(125,122,255,.22); color: #A6A4FF; }
   .tr-res-lbl { color: #A6A4FF; }
-  .ph-pron, .ph-btn, .tr-lang, .tr-ta { background: rgba(255,255,255,.06); }
+  .ph-pron, .ph-btn, .tr-lang, .tr-ta, .wx-day { background: rgba(255,255,255,.06); }
 }
