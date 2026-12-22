@@ -280,6 +280,7 @@ setInterval(() => {
 }, 1000);
 const mapsIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13M15 4v13"/></svg>`;
 const gearIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+const chatIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>`;
 const skyline = `<svg class="hero-art" viewBox="0 0 360 110" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 110V54h16v56M20 54V40h20v14M26 40l4-14 4 14"/><circle cx="88" cy="78" r="28"/><path d="M88 50v56M60 78h56M88 78 74 110M88 78l14 32"/><path d="M142 110 152 34l10 76z"/><path d="M192 110V70h16v40M216 110V70h16v40M192 88h40M200 70q12-20 24 0"/><path d="M252 110V88h18v22M278 110V76h14v34M298 110V94h16v16"/><path d="M0 110h360"/></svg>`;
 
 ["checklist", "notes", "days", "restaurants", "tickets"].forEach(k =>
@@ -300,7 +301,77 @@ let selectedDay = null;
 let transportSub = null;
 let flightDir = "ida";
 let foodDayFilter = "all";
+let phraseCat = "all";
+let phraseQuery = "";
 const routeDone = new Set();
+
+const PHRASE_CATS = [
+  { id: "rest", label: "🍽️ Restaurante" },
+  { id: "cafe", label: "☕ Café y Pub" },
+  { id: "tube", label: "🚇 Metro y tren" },
+  { id: "airport", label: "✈️ Aeropuerto" },
+  { id: "shop", label: "🛍️ Tiendas" },
+  { id: "sight", label: "🏛️ Museos y calle" },
+  { id: "help", label: "🆘 Emergencias" }
+];
+
+const PHRASES = [
+  // Restaurante
+  { cat: "rest", en: "Hi, a table for two, please.", es: "Hola, una mesa para dos, por favor.", pron: "jai, a téibol for tu, plis" },
+  { cat: "rest", en: "We don't have a reservation. How long is the wait?", es: "No tenemos reserva. ¿Cuánto tiempo de espera hay?", pron: "ui dont jav a reser-véishon. jau long is de uéit?" },
+  { cat: "rest", en: "Could we see the menu, please?", es: "¿Podríamos ver la carta, por favor?", pron: "kud ui si de méniu, plis?" },
+  { cat: "rest", en: "Could I have this one, please?", es: "¿Me pones este, por favor? (señalando la carta)", pron: "kud ai jav dis uan, plis?" },
+  { cat: "rest", en: "Could we have some tap water, please?", es: "¿Nos pones agua del grifo, por favor? (en UK es gratis)", pron: "kud ui jav sam tap uóter, plis?" },
+  { cat: "rest", en: "Is this dish very spicy?", es: "¿Este plato pica mucho?", pron: "is dis dish véri spáisi?" },
+  { cat: "rest", en: "No onions / no cheese, please.", es: "Sin cebolla / sin queso, por favor.", pron: "nou ánions / nou chis, plis" },
+  { cat: "rest", en: "Could we have the bill, please?", es: "¿Nos traes la cuenta, por favor?", pron: "kud ui jav de bil, plis?" },
+  { cat: "rest", en: "Can we pay separately / split the bill?", es: "¿Podemos pagar por separado / dividir la cuenta?", pron: "kan ui pei séparetli / split de bil?" },
+  { cat: "rest", en: "Could I get a box to take this away?", es: "¿Me das una caja para llevármelo?", pron: "kud ai guet a boks tu teik dis auéi?" },
+
+  // Café y Pub
+  { cat: "cafe", en: "Can I get a latte to take away, please?", es: "¿Me pones un café con leche para llevar?", pron: "kan ai guet a láte tu teik auéi, plis?" },
+  { cat: "cafe", en: "To have here, please.", es: "Para tomar aquí, por favor.", pron: "tu jav jíer, plis" },
+  { cat: "cafe", en: "With oat milk, please.", es: "Con leche de avena, por favor.", pron: "uid óut milk, plis" },
+  { cat: "cafe", en: "Two pints of lager, please.", es: "Dos pintas de cerveza rubia, por favor (en pubs se pide en barra).", pron: "tu paints of láguer, plis" },
+  { cat: "cafe", en: "Where are the toilets, please?", es: "¿Dónde están los baños, por favor?", pron: "uér ar de tóilets, plis?" },
+  { cat: "cafe", en: "Do you have Wi-Fi?", es: "¿Tenéis Wi-Fi?", pron: "du yu jav uái-fai?" },
+
+  // Metro y tren
+  { cat: "tube", en: "Excuse me, which platform for Victoria?", es: "Perdona, ¿qué andén es para Victoria?", pron: "ekskius mi, uích plátform for Viktória?" },
+  { cat: "tube", en: "Does this train stop at Highbury & Islington?", es: "¿Este tren para en Highbury & Islington?", pron: "das dis tréin stop at Jáiburi and Íslington?" },
+  { cat: "tube", en: "Excuse me, I'm getting off here.", es: "Perdona, me bajo aquí.", pron: "ekskius mi, aim guéting of jíer" },
+  { cat: "tube", en: "My contactless card didn't tap properly.", es: "Mi tarjeta contactless no ha pasado bien.", pron: "mai kóntaktles kard dídent tap próperli" },
+  { cat: "tube", en: "Is this the right train for Gatwick Airport?", es: "¿Es este el tren correcto para el aeropuerto de Gatwick?", pron: "is dis de rait tréin for Gátuik Érport?" },
+  { cat: "tube", en: "Which way is the exit?", es: "¿Por dónde es la salida?", pron: "uích uéi is de éksit?" },
+
+  // Aeropuerto
+  { cat: "airport", en: "We're here on holiday for five days.", es: "Venimos de vacaciones cinco días (control de pasaportes).", pron: "uír jíer on jólidei for faiv deis" },
+  { cat: "airport", en: "We only have cabin bags, no checked luggage.", es: "Solo llevamos maleta de cabina, nada facturado.", pron: "ui óunli jav kábin bags, nou chekt láguich" },
+  { cat: "airport", en: "Where is the shuttle to the North Terminal?", es: "¿Dónde está el tren lanzadera a la Terminal Norte?", pron: "uér is de shátel tu de Norz Términal?" },
+  { cat: "airport", en: "Which gate is the flight to Valencia?", es: "¿Qué puerta es el vuelo a Valencia?", pron: "uích guéit is de flait tu Valénsia?" },
+  { cat: "airport", en: "Here is my boarding pass.", es: "Aquí tienes mi tarjeta de embarque.", pron: "jíer is mai bórding pas" },
+
+  // Tiendas
+  { cat: "shop", en: "I'm just looking, thank you.", es: "Solo estoy mirando, gracias.", pron: "aim yast lúking, zank yu" },
+  { cat: "shop", en: "Do you have this in a medium / large?", es: "¿Tienes esto en talla M / L?", pron: "du yu jav dis in a mídium / larch?" },
+  { cat: "shop", en: "Can I try this on?", es: "¿Me puedo probar esto?", pron: "kan ai trai dis on?" },
+  { cat: "shop", en: "How much is this?", es: "¿Cuánto cuesta esto?", pron: "jau mach is dis?" },
+  { cat: "shop", en: "Can I pay by card / Apple Pay?", es: "¿Puedo pagar con tarjeta / Apple Pay?", pron: "kan ai pei bai kard / Ápel Pei?" },
+  { cat: "shop", en: "Could I have a bag and the receipt, please?", es: "¿Me das una bolsa y el ticket, por favor?", pron: "kud ai jav a bag and de risít, plis?" },
+
+  // Museos y calle
+  { cat: "sight", en: "Hi, we have booked tickets for 12:40.", es: "Hola, tenemos entradas reservadas para las 12:40.", pron: "jai, ui jav bukt tíkets for tuelv fórti" },
+  { cat: "sight", en: "Where is the entrance for ticket holders?", es: "¿Dónde es la entrada para los que ya tienen ticket?", pron: "uér is de éntrans for tíket jólders?" },
+  { cat: "sight", en: "Excuse me, could you take a photo of us, please?", es: "Perdona, ¿nos podrías hacer una foto, por favor?", pron: "ekskius mi, kud yu teik a fóuto of as, plis?" },
+  { cat: "sight", en: "Is this the queue for the museum?", es: "¿Es esta la cola para el museo?", pron: "is dis de kiú for de miusíum?" },
+  { cat: "sight", en: "Cheers, thank you so much!", es: "¡Gracias, muchas gracias! (súper británico)", pron: "chíers, zank yu sou mach" },
+
+  // Emergencias
+  { cat: "help", en: "Sorry, could you speak a bit slower, please?", es: "Perdona, ¿podrías hablar un poco más despacio?", pron: "sóri, kud yu spik a bit slóuer, plis?" },
+  { cat: "help", en: "Excuse me, I'm lost. Where is the nearest Tube station?", es: "Perdona, estoy perdido. ¿Dónde está la estación de metro más cercana?", pron: "ekskius mi, aim lost. uér is de níerest tiub stéishon?" },
+  { cat: "help", en: "I need something for a headache / cold.", es: "Necesito algo para el dolor de cabeza / resfriado (farmacia).", pron: "ai nid sámzing for a jédeik / kould" },
+  { cat: "help", en: "I've lost my phone / wallet. Can you help me?", es: "He perdido mi móvil / cartera. ¿Puedes ayudarme?", pron: "aiv lost mai fóun / uólet. kan yu jelp mi?" }
+];
 
 function render() {
   const nav = document.getElementById("tabbar");
@@ -311,8 +382,8 @@ function render() {
 
   const view = document.getElementById("content");
   document.getElementById("view-title").textContent =
-    { home: state.trip.city || "Londres", itinerary: "Itinerario", food: "Comer", transport: "Transporte", tickets: "Tickets", checklist: "Checklist" }[currentTab];
-  view.innerHTML = { home: viewHome, itinerary: viewItinerary, food: viewFood, transport: viewTransport, tickets: viewTickets, checklist: viewChecklist }[currentTab]();
+    { home: state.trip.city || "Londres", itinerary: "Itinerario", food: "Comer", transport: "Transporte", tickets: "Tickets", checklist: "Checklist", phrases: "Inglés" }[currentTab];
+  view.innerHTML = { home: viewHome, itinerary: viewItinerary, food: viewFood, transport: viewTransport, tickets: viewTickets, checklist: viewChecklist, phrases: viewPhrases }[currentTab]();
   bindView(view);
   view.scrollTop = 0;
 }
@@ -385,10 +456,10 @@ function viewHome() {
         <span class="tile-label">${tb.label}</span>
         <span class="tile-sub">${esc(subs[tb.id] || "")}</span>
       </button>`).join("")}
-      <button class="tile" data-open-settings>
-        <span class="tile-ico">${gearIcon}</span>
-        <span class="tile-label">Ajustes</span>
-        <span class="tile-sub">Fechas y alojamiento</span>
+      <button class="tile" data-goto="phrases">
+        <span class="tile-ico">${chatIcon}</span>
+        <span class="tile-label">Frases inglés</span>
+        <span class="tile-sub">${PHRASES.length} frases · audio</span>
       </button>
     </div>
 
@@ -902,6 +973,68 @@ function viewTickets() {
     <button class="add-btn" data-add-ticket>＋ Añadir reserva</button>`;
 }
 
+function viewPhrases() {
+  const q = phraseQuery.trim().toLowerCase();
+  const filtered = PHRASES.filter(p => {
+    if (phraseCat !== "all" && p.cat !== phraseCat) return false;
+    if (!q) return true;
+    return p.en.toLowerCase().includes(q) || p.es.toLowerCase().includes(q);
+  });
+  const countFor = id => id === "all" ? PHRASES.length : PHRASES.filter(p => p.cat === id).length;
+  const catLabel = id => (PHRASE_CATS.find(c => c.id === id) || {}).label || "";
+
+  return `
+    <button class="back-pill" data-goto="home">‹ Inicio</button>
+
+    <div class="ph-hero">
+      <div class="ph-hero-top">
+        <span class="ph-eyebrow"><i></i>Inglés útil · Londres</span>
+        <span class="ph-count">${PHRASES.length} frases</span>
+      </div>
+      <div class="ph-hero-title">Frases para el viaje</div>
+      <div class="ph-hero-sub">Pulsa 🔊 para escuchar la pronunciación británica o filtra por situación</div>
+      <div class="ph-search-wrap">
+        <input id="ph-search" class="ph-search" type="search" placeholder="Buscar frase (ej. cuenta, metro, foto…)" value="${esc(phraseQuery)}">
+      </div>
+    </div>
+
+    <div class="food-filter">
+      <button class="f-chip ph ${phraseCat === "all" ? "active" : ""}" data-ph-cat="all">
+        <span>Todas</span><span class="fc-n">${countFor("all")}</span>
+      </button>
+      ${PHRASE_CATS.map(c => `
+        <button class="f-chip ph ${phraseCat === c.id ? "active" : ""}" data-ph-cat="${c.id}">
+          <span>${esc(c.label)}</span><span class="fc-n">${countFor(c.id)}</span>
+        </button>`).join("")}
+    </div>
+
+    ${filtered.length ? `<div class="ph-list">${filtered.map(p => `
+      <div class="ph-card">
+        <div class="ph-top">
+          <span class="ph-cat">${esc(catLabel(p.cat))}</span>
+        </div>
+        <div class="ph-en">${esc(p.en)}</div>
+        <div class="ph-es">${esc(p.es)}</div>
+        ${p.pron ? `<div class="ph-pron">🗣️ ${esc(p.pron)}</div>` : ""}
+        <div class="ph-actions">
+          <button class="ph-btn speak" type="button" data-speak="${esc(p.en)}">🔊 Escuchar</button>
+          <button class="ph-btn" type="button" data-copy-ph="${esc(p.en)}">📋 Copiar</button>
+        </div>
+      </div>`).join("")}</div>` : `<div class="empty">No hay frases que coincidan con «${esc(phraseQuery)}».</div>`}`;
+}
+
+function speakPhrase(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-GB";
+  u.rate = 0.92;
+  const voices = window.speechSynthesis.getVoices();
+  const uk = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en-gb"));
+  if (uk) u.voice = uk;
+  window.speechSynthesis.speak(u);
+}
+
 function viewChecklist() {
   const groups = [];
   state.checklist.forEach(c => { if (!groups.includes(c.g)) groups.push(c.g); });
@@ -1042,6 +1175,25 @@ function bindView(view) {
 
   view.querySelectorAll("[data-food-day]").forEach(b => b.onclick = () => { foodDayFilter = b.dataset.foodDay; render(); });
   view.querySelectorAll("[data-lightbox]").forEach(b => b.onclick = () => openLightbox(b.dataset.lightbox, b.dataset.caption));
+  view.querySelectorAll("[data-ph-cat]").forEach(b => b.onclick = () => { phraseCat = b.dataset.phCat; render(); });
+  view.querySelectorAll("[data-speak]").forEach(b => b.onclick = () => speakPhrase(b.dataset.speak));
+  view.querySelectorAll("[data-copy-ph]").forEach(b => b.onclick = () => {
+    const txt = b.dataset.copyPh;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+    const prev = b.textContent;
+    b.textContent = "✓ Copiado";
+    setTimeout(() => { b.textContent = prev; }, 1200);
+  });
+  const phSearch = view.querySelector("#ph-search");
+  if (phSearch) {
+    phSearch.oninput = e => {
+      phraseQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const inp = document.getElementById("ph-search");
+      if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+    };
+  }
 
   const restFields = () => [
     { k: "name", label: "Nombre" },
