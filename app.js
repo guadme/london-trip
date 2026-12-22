@@ -367,7 +367,15 @@ function fxCardHtml() {
     </div>`;
 }
 
-const WEATHER_KEY = "londres-weather-v1";
+const WEATHER_KEY = "londres-weather-v2";
+const LONDON_SUN = {
+  "2026-12-27": { sr: "08:05", ss: "15:57" },
+  "2026-12-28": { sr: "08:06", ss: "15:58" },
+  "2026-12-29": { sr: "08:06", ss: "15:58" },
+  "2026-12-30": { sr: "08:06", ss: "15:59" },
+  "2026-12-31": { sr: "08:06", ss: "16:00" },
+  "2027-01-01": { sr: "08:06", ss: "16:01" }
+};
 let weatherState = { days: {}, updated: 0, loading: false, err: "" };
 try {
   const cached = JSON.parse(localStorage.getItem(WEATHER_KEY) || "null");
@@ -398,7 +406,7 @@ async function fetchWeather(force = false) {
   weatherState.loading = true; weatherState.err = "";
   if (currentTab === "home" || currentTab === "itinerary") render();
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FLondon&start_date=${start}&end_date=${end}`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Europe%2FLondon&start_date=${start}&end_date=${end}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
@@ -409,7 +417,9 @@ async function fetchWeather(force = false) {
         code: dl.weather_code[i],
         max: Math.round(dl.temperature_2m_max[i]),
         min: Math.round(dl.temperature_2m_min[i]),
-        rain: dl.precipitation_probability_max ? dl.precipitation_probability_max[i] : null
+        rain: dl.precipitation_probability_max ? dl.precipitation_probability_max[i] : null,
+        sr: dl.sunrise && dl.sunrise[i] ? dl.sunrise[i].slice(11, 16) : null,
+        ss: dl.sunset && dl.sunset[i] ? dl.sunset[i].slice(11, 16) : null
       };
     });
     weatherState = { days, updated: Date.now(), loading: false, err: "" };
@@ -698,12 +708,14 @@ function viewItinerary() {
       ? `<div class="map-card"><div class="map-head">Mapa</div><iframe class="day-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${places[0]}&output=embed"></iframe></div>`
       : "";
 
-  const wxDay = dt ? weatherState.days[isoDate(dt)] : null;
+  const dKey = dt ? isoDate(dt) : null;
+  const wxDay = dKey ? weatherState.days[dKey] : null;
   const wxInfo = wxDay ? wmoInfo(wxDay.code) : null;
-  const wxBanner = wxDay ? `
+  const sun = (wxDay && wxDay.sr && wxDay.ss) ? { sr: wxDay.sr, ss: wxDay.ss } : (dKey && LONDON_SUN[dKey]);
+  const wxBanner = (wxDay || sun) ? `
     <div class="wx-inline">
-      <span class="wx-inline-ico">${wxInfo.ico}</span>
-      <span class="wx-inline-txt"><b>${wxInfo.txt}</b> · Máx ${wxDay.max}° / Mín ${wxDay.min}°${wxDay.rain != null ? ` · 💧 ${wxDay.rain}% lluvia` : ""}</span>
+      ${wxDay ? `<div class="wx-in-row"><span class="wx-inline-ico">${wxInfo.ico}</span><span class="wx-inline-txt"><b>${wxInfo.txt}</b> · Máx ${wxDay.max}° / Mín ${wxDay.min}°${wxDay.rain != null ? ` · 💧 ${wxDay.rain}% lluvia` : ""}</span></div>` : ""}
+      ${sun ? `<div class="wx-sun"><span>🌅 Amanecer <b>${sun.sr}</b></span><span>🌇 Atardecer <b>${sun.ss}</b></span></div>` : ""}
     </div>` : "";
 
   return `
