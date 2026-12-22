@@ -258,6 +258,7 @@ let currentTab = "home";
 let selectedDay = null;
 let transportSub = null;
 let flightDir = "ida";
+const routeDone = new Set();
 
 function render() {
   const nav = document.getElementById("tabbar");
@@ -606,42 +607,134 @@ function viewTransport() {
     </a>`;
   }
 
-  if (transportSub === "in") {
-    return back + `
-    <div class="section-title">Gatwick → apartamento (~1 h 15 min)</div>
-    <div class="card-group">
-      <div class="row"><span class="grow"><span class="title">1 · Tren desde Gatwick a Victoria</span>
-      <div class="sub multiline">Llegáis a la terminal <b>South</b>: la estación de tren está dentro de la misma terminal, siguiendo los carteles "Train station".<br><br>
-      <b>Opción rápida:</b> Gatwick Express a Victoria, ~30 min, sin paradas.<br>
-      <b>Opción barata:</b> Southern a Victoria, ~35-40 min, casi la mitad de precio.<br><br>
-      Se paga pasando la tarjeta contactless o el móvil en los tornos — no hace falta billete.</div></span></div>
-      <div class="row"><span class="grow"><span class="title">2 · Metro: Victoria line</span>
-      <div class="sub multiline">En Victoria, sigue los carteles del metro (Underground) y coge la <b>Victoria line</b> dirección <b>Walthamstow Central</b>.<br>
-      Baja en <b>Highbury & Islington</b> (~10 min, 5 paradas).</div></span></div>
-      <div class="row"><span class="grow"><span class="title">3 · Hasta el apartamento</span>
-      <div class="sub multiline">En Highbury & Islington, cambia al <b>Overground</b> dirección Crystal Palace / New Cross y baja en <b>Canonbury</b> (1 parada, 2 min). Desde Canonbury son ~7 min andando a Tower Court.<br><br>
-      Alternativa: desde Highbury & Islington son ~12 min andando directamente, sin otro tren.</div></span></div>
-    </div>
-    <a class="big-btn" href="${mq("Gatwick Airport to 36 Tower Court, Canonbury Street, London N1 2US")}" target="_blank" rel="noopener"><span class="icon">🗺️</span><span>Ver ruta en Google Maps<span class="chev">›</span></span></a>`;
-  }
+  if (transportSub === "in" || transportSub === "out") {
+    const isIn = transportSub === "in";
+    const r = isIn ? {
+      cls: "",
+      eyebrow: "Llegada · 27 dic",
+      dur: "~1h 15m",
+      title: "Gatwick (South) → Apartamento",
+      sub: "36 Tower Court, Canonbury St (N1 2US) · Pago con Contactless",
+      alert: "",
+      segs: [
+        { w: 50, col: "#E21836", label: "Tren ~35m" },
+        { w: 25, col: "#0098D4", label: "Victoria ~10m" },
+        { w: 25, col: "#EE7C0E", label: "Overground / a pie ~10m" }
+      ],
+      mapsUrl: "https://www.google.com/maps/dir/?api=1&origin=Gatwick+Airport+South+Terminal&destination=36+Tower+Court,+Canonbury+Street,+London+N1+2US&travelmode=transit",
+      flightTarget: "ida",
+      flightBtn: "✈️ Vuelo ida",
+      steps: [
+        {
+          id: "in-1", col: "#E21836", line: "National Rail", time: "30–40 min",
+          title: "Gatwick South → Victoria",
+          body: "Llegas a la <b>Terminal South</b>: la estación de tren está dentro de la misma terminal, sigue los carteles <i>Train station</i>. Pasa tu tarjeta contactless o el móvil en los tornos — sin billete.",
+          opts: [
+            { t: "⚡ Gatwick Express", s: "~30 min · Directo sin paradas" },
+            { t: "💰 Southern", s: "~35–40 min · Casi mitad de precio" }
+          ]
+        },
+        {
+          id: "in-2", col: "#0098D4", line: "Victoria line", time: "~10 min",
+          title: "Victoria → Highbury & Islington",
+          body: "En Victoria sigue los carteles de <b>Underground</b> y coge la <b>Victoria line</b> dirección <b>Walthamstow Central</b> (5 paradas)."
+        },
+        {
+          id: "in-3", col: "#EE7C0E", line: "Overground / A pie", time: "9–12 min",
+          title: "Hasta el apartamento (Tower Court)",
+          body: "<b>Opción Overground:</b> dirección Crystal Palace / New Cross, baja en <b>Canonbury</b> (1 parada, 2 min) y camina 7 min.<br><b>Opción directa:</b> desde Highbury & Islington son ~12 min andando sin cambiar de tren."
+        }
+      ]
+    } : {
+      cls: "out",
+      eyebrow: "Vuelta · 1 ene",
+      dur: "~1h 15m",
+      title: "Apartamento → Gatwick (North)",
+      sub: "easyJet U2 8013 · Pago con Contactless en todos los tornos",
+      alert: "⏰ Salir del piso sobre las 13:45–14:00 · Estar en Gatwick 15:20 · Vuelo 17:20",
+      segs: [
+        { w: 20, col: "#EE7C0E", label: "A pie / Overground" },
+        { w: 20, col: "#0098D4", label: "Victoria ~10m" },
+        { w: 48, col: "#E21836", label: "Tren ~35m" },
+        { w: 12, col: "#7B2D8E", label: "Shuttle 2m" }
+      ],
+      mapsUrl: "https://www.google.com/maps/dir/?api=1&origin=36+Tower+Court,+Canonbury+Street,+London+N1+2US&destination=Gatwick+Airport+North+Terminal&travelmode=transit",
+      flightTarget: "vuelta",
+      flightBtn: "✈️ Vuelo vuelta",
+      steps: [
+        {
+          id: "out-1", col: "#EE7C0E", line: "A pie / Overground", time: "9–12 min",
+          title: "Apartamento → Highbury & Islington",
+          body: "~12 min andando directo desde Tower Court, o coge el <b>Overground</b> desde Canonbury (1 parada)."
+        },
+        {
+          id: "out-2", col: "#0098D4", line: "Victoria line", time: "~10 min",
+          title: "Highbury & Islington → Victoria",
+          body: "Coge la <b>Victoria line</b> dirección <b>Brixton</b> y baja en <b>Victoria</b> (5 paradas)."
+        },
+        {
+          id: "out-3", col: "#E21836", line: "National Rail", time: "30–40 min",
+          title: "Victoria → Gatwick Airport",
+          body: "Sube a la estación de tren (National Rail) y paga con contactless en los tornos.",
+          opts: [
+            { t: "⚡ Gatwick Express", s: "~30 min · Directo" },
+            { t: "💰 Southern", s: "~35–40 min · Más barato" }
+          ]
+        },
+        {
+          id: "out-4", col: "#7B2D8E", line: "Shuttle gratuito", time: "~2 min",
+          title: "Terminal South → Terminal North",
+          body: "El tren llega a la <b>South</b>, pero easyJet sale de la <b>North</b>: sigue los carteles del <b>monorraíl gratuito</b> (sale cada pocos minutos). Con tarjeta en el móvil y sin facturar, ve directo a seguridad."
+        }
+      ]
+    };
 
-  if (transportSub === "out") {
     return back + `
-    <div class="section-title">Apartamento → Gatwick (~1 h 15 min)</div>
-    <div class="card-group">
-      <div class="row"><span class="grow"><span class="title">⚠️ Salir con tiempo</span>
-      <div class="sub multiline">El vuelo U2 8013 sale a las <b>17:20</b> — hay que estar en Gatwick sobre las <b>15:20</b>. Calcula salir del apartamento hacia las <b>13:45-14:00</b>.</div></span></div>
-      <div class="row"><span class="grow"><span class="title">1 · A Highbury & Islington</span>
-      <div class="sub multiline">~12 min andando desde el apartamento, o Overground desde Canonbury (1 parada).</div></span></div>
-      <div class="row"><span class="grow"><span class="title">2 · Metro: Victoria line</span>
-      <div class="sub multiline">Victoria line dirección <b>Brixton</b>, baja en <b>Victoria</b> (~10 min).</div></span></div>
-      <div class="row"><span class="grow"><span class="title">3 · Tren a Gatwick</span>
-      <div class="sub multiline">En Victoria, sube a la estación de tren (National Rail) y coge <b>Gatwick Express</b> (~30 min) o <b>Southern</b> (~35-40 min, más barato) hasta Gatwick Airport. Pago con contactless en los tornos.</div></span></div>
-      <div class="row"><span class="grow"><span class="title">4 · Shuttle a la terminal North</span>
-      <div class="sub multiline">El tren llega a la terminal <b>South</b>, pero easyJet factura en la <b>North</b>: coge el <b>shuttle gratuito</b> entre terminales (monorraíl, ~2 min, cada pocos minutos, bien señalizado).<br><br>
-      Si llevas la tarjeta de embarque en el móvil y no facturas maletas, ve directo a seguridad.</div></span></div>
+    <div class="seg-tabs">
+      <button class="seg-tab ${isIn ? "active" : ""}" data-tnav="in">
+        <b>Gatwick → Piso</b><small>Llegada · 27 dic</small>
+      </button>
+      <button class="seg-tab ${!isIn ? "active" : ""}" data-tnav="out">
+        <b>Piso → Gatwick</b><small>Vuelta · 1 ene</small>
+      </button>
     </div>
-    <a class="big-btn" href="${mq("36 Tower Court, Canonbury Street, London N1 2US to Gatwick Airport")}" target="_blank" rel="noopener"><span class="icon">🗺️</span><span>Ver ruta en Google Maps<span class="chev">›</span></span></a>`;
+
+    <div class="rt-hero ${r.cls}">
+      <div class="rt-head">
+        <span class="rt-pill">${esc(r.eyebrow)}</span>
+        <span class="rt-dur">⏱ ${esc(r.dur)}</span>
+      </div>
+      <div class="rt-title">${esc(r.title)}</div>
+      <div class="rt-sub">${esc(r.sub)}</div>
+      ${r.alert ? `<div class="rt-alert">${esc(r.alert)}</div>` : ""}
+      <div class="rt-bar">${r.segs.map(s => `<span class="rt-seg" style="width:${s.w}%;background:${s.col}"></span>`).join("")}</div>
+      <div class="rt-legend">${r.segs.map(s => `<span class="rt-chip"><i style="background:${s.col}"></i>${esc(s.label)}</span>`).join("")}</div>
+    </div>
+
+    <div class="rt-steps">
+      ${r.steps.map((st, idx) => {
+        const done = routeDone.has(st.id);
+        return `
+        <div class="rt-step ${done ? "done" : ""}" style="--line-col:${st.col}">
+          <div class="rt-rail"><span class="rt-num">${done ? "✓" : idx + 1}</span></div>
+          <div class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-line">${esc(st.line)}</span>
+              <span class="rt-time">${esc(st.time)}</span>
+              <button class="rt-check" data-rt-step="${st.id}" aria-label="Marcar paso">${done ? "✓" : ""}</button>
+            </div>
+            <div class="rt-stitle">${esc(st.title)}</div>
+            <div class="rt-sbody">${st.body}</div>
+            ${st.opts ? `<div class="rt-opts">${st.opts.map(o => `<div class="rt-opt"><b>${esc(o.t)}</b><small>${esc(o.s)}</small></div>`).join("")}</div>` : ""}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+
+    <div class="fl-actions">
+      <a class="fl-act primary" href="${r.mapsUrl}" target="_blank" rel="noopener">🗺️ Abrir en Maps</a>
+      <button class="fl-act" data-goto-flight="${r.flightTarget}">${esc(r.flightBtn)}</button>
+    </div>`;
   }
 }
 
@@ -748,6 +841,16 @@ function bindView(view) {
   view.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.day; render(); });
   view.querySelectorAll("[data-tnav]").forEach(b => b.onclick = () => { transportSub = b.dataset.tnav || null; render(); });
   view.querySelectorAll("[data-fdir]").forEach(b => b.onclick = () => { flightDir = b.dataset.fdir; render(); });
+  view.querySelectorAll("[data-rt-step]").forEach(b => b.onclick = () => {
+    const id = b.dataset.rtStep;
+    if (routeDone.has(id)) routeDone.delete(id); else routeDone.add(id);
+    render();
+  });
+  view.querySelectorAll("[data-goto-flight]").forEach(b => b.onclick = () => {
+    transportSub = "flights";
+    flightDir = b.dataset.gotoFlight;
+    render();
+  });
 
   view.querySelectorAll(".expandable").forEach(r => r.onclick = e => {
     if (e.target.closest("a,button")) return;

@@ -592,6 +592,129 @@ a.ticket-main:active { background: var(--bg); }
   background: var(--accent); color: #fff; border-color: var(--accent);
 }
 
+/* Airport Routes (Gatwick <-> Apartamento) */
+.rt-hero {
+  --rt-accent: #0098D4;
+  --rt-soft: rgba(0,152,212,.12);
+  --rt-grad: linear-gradient(165deg, #FFFFFF 0%, #EEF8FD 100%);
+  border-radius: 26px; padding: 18px 20px;
+  background: var(--rt-grad); border: .5px solid var(--hairline);
+  box-shadow: var(--shadow); animation: fpIn .24s cubic-bezier(.2,.8,.2,1);
+}
+.rt-hero.out {
+  --rt-accent: #EE7C0E;
+  --rt-soft: rgba(238,124,14,.13);
+  --rt-grad: linear-gradient(165deg, #FFFFFF 0%, #FFF6EC 100%);
+}
+.rt-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 14px;
+}
+.rt-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  background: var(--rt-soft); color: var(--rt-accent);
+  font-size: 11.5px; font-weight: 700;
+}
+.rt-dur {
+  padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  background: rgba(255,255,255,.78); border: .5px solid var(--hairline);
+  font-size: 12px; font-weight: 700; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.rt-title {
+  font-size: 21px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15;
+  color: var(--text);
+}
+.rt-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.rt-alert {
+  display: flex; align-items: center; gap: 9px;
+  margin-top: 13px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(238,124,14,.13); color: #9A4A00;
+  font-size: 13px; font-weight: 600; line-height: 1.35;
+}
+.rt-bar {
+  display: flex; gap: 5px; margin-top: 14px;
+}
+.rt-seg {
+  height: 7px; border-radius: 999px;
+}
+.rt-legend {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+}
+.rt-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 600; color: var(--text-2);
+  padding: 4px 9px; border-radius: 999px;
+  background: rgba(255,255,255,.78); border: .5px solid var(--hairline);
+}
+.rt-chip i {
+  width: 7px; height: 7px; border-radius: 50%; display: inline-block;
+}
+
+.rt-steps { display: flex; flex-direction: column; margin-top: 16px; }
+.rt-step {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr);
+  column-gap: 10px; padding-bottom: 12px;
+}
+.rt-step:last-child { padding-bottom: 0; }
+.rt-rail { position: relative; display: flex; justify-content: center; }
+.rt-rail::before {
+  content: ""; position: absolute; top: 26px; bottom: -14px; width: 3px;
+  border-radius: 3px; background: var(--line-col, var(--accent)); opacity: .35;
+}
+.rt-step:last-child .rt-rail::before { display: none; }
+.rt-num {
+  width: 24px; height: 24px; border-radius: 50%; margin-top: 12px;
+  display: grid; place-items: center; position: relative; z-index: 1;
+  background: var(--line-col, var(--accent)); color: #fff;
+  font-size: 12px; font-weight: 800; box-shadow: 0 0 0 3px var(--bg);
+}
+.rt-card {
+  background: var(--surface); border: .5px solid var(--hairline);
+  border-radius: 18px; padding: 13px 14px; box-shadow: var(--shadow);
+  transition: opacity .18s ease, transform .15s ease;
+}
+.rt-step.done .rt-card { opacity: .62; }
+.rt-step.done .rt-num { background: var(--green); }
+.rt-step.done .rt-stitle { text-decoration: line-through; color: var(--muted); }
+.rt-card-top {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 6px;
+}
+.rt-line {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; color: #fff;
+  background: var(--line-col, var(--accent));
+}
+.rt-time {
+  font-size: 11.5px; font-weight: 650; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rt-check {
+  margin-left: auto; width: 22px; height: 22px; border-radius: 50%;
+  border: 1.5px solid #D1D1D6; background: var(--surface); color: #fff;
+  display: grid; place-items: center; font-size: 12px; cursor: pointer;
+  flex-shrink: 0; transition: background .15s ease, border-color .15s ease;
+}
+.rt-step.done .rt-check { background: var(--green); border-color: var(--green); }
+.rt-stitle {
+  font-size: 15.5px; font-weight: 700; letter-spacing: -.015em; color: var(--text);
+  line-height: 1.25;
+}
+.rt-sbody {
+  font-size: 13px; color: var(--text-2); margin-top: 5px; line-height: 1.5;
+}
+.rt-opts {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px;
+}
+.rt-opt {
+  padding: 8px 10px; border-radius: 12px; background: var(--bg);
+  border: .5px solid var(--hairline);
+}
+.rt-opt b { display: block; font-size: 12.5px; font-weight: 700; color: var(--text); }
+.rt-opt small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
 @media (min-width: 560px) {
   .grid-panel { grid-template-columns: repeat(3, 1fr); }
 }
@@ -627,4 +750,9 @@ a.ticket-main:active { background: var(--bg); }
   .flight-pass { --fl-grad: linear-gradient(165deg, #1C1C1E 0%, #2B1224 100%); --fl-accent: #FF4DB8; --fl-soft: rgba(255,77,184,.18); }
   .flight-pass.easyjet { --fl-grad: linear-gradient(165deg, #1C1C1E 0%, #2C1A0E 100%); --fl-accent: #FF8533; --fl-soft: rgba(255,133,51,.18); }
   .fp-live, .fp-dur { background: rgba(255,255,255,.08); }
+  .rt-hero { --rt-grad: linear-gradient(165deg, #1C1C1E 0%, #0D222E 100%); }
+  .rt-hero.out { --rt-grad: linear-gradient(165deg, #1C1C1E 0%, #2B1D0E 100%); }
+  .rt-dur, .rt-chip { background: rgba(255,255,255,.08); }
+  .rt-alert { background: rgba(238,124,14,.22); color: #FFB366; }
+  .rt-check { border-color: rgba(255,255,255,.22); }
 }
