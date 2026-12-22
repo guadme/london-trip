@@ -159,6 +159,68 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtDate = iso => iso ? new Date(iso + "T00:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "";
 const FLIGHT_DEPARTURE = new Date("2026-12-27T10:05:00+01:00");
+const FLIGHTS = {
+  ida: {
+    cls: "wizz",
+    airline: "Wizz Air",
+    code: "W9 5738",
+    icao: "WUK5738",
+    dateShort: "27 dic",
+    from: "VLC", fromCity: "Valencia", fromTime: "10:05", fromTz: "CET · España",
+    to: "LGW", toCity: "Gatwick", toTime: "11:40", toTz: "GMT · Londres",
+    dur: "2h 35m", dist: "1.303 km",
+    terminal: "South (S)", aircraft: "A321neo", arriveAirport: "08:00",
+    depDate: new Date("2026-12-27T10:05:00+01:00"),
+    arrDate: new Date("2026-12-27T11:40:00+00:00"),
+    bagTitle: "Mochila bajo asiento",
+    bagSub: "40×30×20 cm incluida. Maleta de cabina solo con Priority.",
+    checkinTitle: "Online obligatorio",
+    checkinSub: "Gratis 24 h antes (o 30 días con asiento). En aeropuerto es de pago.",
+    tips: [
+      "Estar en Valencia (VLC) ~2 h antes (08:00).",
+      "Llegas a Gatwick Terminal South — la estación de tren está dentro de la misma terminal.",
+      "Sin comida ni bebida incluida a bordo (se compra en el avión).",
+      "En Londres es 1 hora menos que en España."
+    ],
+    radarUrl: "https://www.flightradar24.com/data/flights/w95738",
+    airlineUrl: "https://wizzair.com",
+    routeNav: "in",
+    routeLabel: "Ruta Gatwick → apartamento"
+  },
+  vuelta: {
+    cls: "easyjet",
+    airline: "easyJet",
+    code: "U2 8013",
+    icao: "EZY8013",
+    dateShort: "1 ene",
+    from: "LGW", fromCity: "Gatwick", fromTime: "17:20", fromTz: "GMT · Londres",
+    to: "VLC", toCity: "Valencia", toTime: "20:40", toTz: "CET · España",
+    dur: "2h 20m", dist: "1.297 km",
+    terminal: "North (N)", aircraft: "A319/320", arriveAirport: "15:20",
+    depDate: new Date("2027-01-01T17:20:00+00:00"),
+    arrDate: new Date("2027-01-01T20:40:00+01:00"),
+    bagTitle: "Bolso bajo asiento",
+    bagSub: "45×36×20 cm incluido. Maleta grande de cabina es de pago.",
+    checkinTitle: "Desde 30 días antes",
+    checkinSub: "Hazlo en la app de easyJet y guarda la tarjeta en Apple Wallet.",
+    tips: [
+      "Salir del apartamento sobre las 13:45–14:00 para estar en Gatwick a las 15:20.",
+      "Ojo: el tren llega a Terminal South y easyJet sale de Terminal North — hay shuttle gratuito de 2 min.",
+      "Aterrizas en Valencia Terminal 1 (+1 h respecto a Londres).",
+      "Sin facturar maleta, ve directo al control de seguridad con la tarjeta en el móvil."
+    ],
+    radarUrl: "https://www.flightradar24.com/data/flights/u28013",
+    airlineUrl: "https://www.easyjet.com",
+    routeNav: "out",
+    routeLabel: "Ruta apartamento → Gatwick"
+  }
+};
+function flightStatusText(f) {
+  const now = new Date();
+  if (now < f.depDate) return "En " + countdownText(f.depDate);
+  if (now <= f.arrDate) return "En vuelo";
+  return "Aterrizado";
+}
 function countdownText(target) {
   let ms = target - new Date();
   if (ms < 0) ms = 0;
@@ -172,6 +234,8 @@ function countdownText(target) {
 setInterval(() => {
   const el = document.getElementById("countdown");
   if (el) el.textContent = countdownText(FLIGHT_DEPARTURE);
+  const fel = document.getElementById("flight-countdown");
+  if (fel) fel.textContent = flightStatusText(FLIGHTS[flightDir]);
 }, 1000);
 const mapsIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13M15 4v13"/></svg>`;
 const gearIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
@@ -464,46 +528,82 @@ function viewTransport() {
     <button class="add-btn" data-add-note>＋ Añadir apunte</button>`;
   }
 
-  const back = `<button class="add-btn" data-tnav="" style="margin-bottom:14px">‹ Transporte</button>`;
+  const back = `<button class="back-pill" data-tnav="">‹ Transporte</button>`;
 
   if (transportSub === "flights") {
-    const F = {
-      ida: `
-        <div class="card-group">
-          <div class="row"><span class="grow"><span class="title">Wizz Air UK · W9 5738</span>
-          <div class="sub multiline">Domingo 27 de diciembre</div></span></div>
-          <div class="row"><span class="grow"><span class="title">Valencia (VLC) → Londres Gatwick (LGW)</span>
-          <div class="sub multiline">Sale <b>10:05</b> (hora de España) · Llega <b>11:40</b> (hora de Londres)<br>
-          Duración ~2 h 35 min · 1.303 km · Airbus A321neo<br>
-          Gatwick: terminal <b>South (S)</b></div></span></div>
-          <div class="row"><span class="grow"><span class="title">Consejos</span>
-          <div class="sub multiline">· Facturación online en la app/web de Wizz Air: gratuita desde 30 días antes si compraste asiento; si no, desde 24 h antes. La facturación en aeropuerto es de pago.<br>
-          · Estar en VLC ~2 h antes (8:00).<br>
-          · Wizz Air solo incluye un bolso pequeño debajo del asiento; la maleta de cabina es de pago (Priority).<br>
-          · Sin comida incluida: se compra a bordo.</div></span></div>
-        </div>
-        <a class="big-btn" href="https://www.flightradar24.com/data/flights/w95738" target="_blank" rel="noopener"><span class="icon">📡</span><span>Estado del vuelo en directo<span class="sub">flightradar24</span><span class="chev">›</span></span></a>`,
-      vuelta: `
-        <div class="card-group">
-          <div class="row"><span class="grow"><span class="title">easyJet · U2 8013</span>
-          <div class="sub multiline">Viernes 1 de enero</div></span></div>
-          <div class="row"><span class="grow"><span class="title">Londres Gatwick (LGW) → Valencia (VLC)</span>
-          <div class="sub multiline">Sale <b>17:20</b> (hora de Londres) · Llega <b>20:40</b> (hora de España)<br>
-          Duración ~2 h 20 min · 1.297 km · Airbus A319/A320<br>
-          Gatwick: terminal <b>North (N)</b> · Valencia: terminal 1</div></span></div>
-          <div class="row"><span class="grow"><span class="title">Consejos</span>
-          <div class="sub multiline">· Facturación online en la app/web de easyJet desde 30 días antes — descarga la tarjeta de embarque al móvil.<br>
-          · Estar en Gatwick ~2 h antes (15:20).<br>
-          · easyJet incluye solo un bolso pequeño debajo del asiento; maleta de cabina grande es de pago.<br>
-          · Ojo: easyJet usa la terminal <b>North</b> y el tren llega a la South — hay un shuttle gratuito entre terminales (~2 min).</div></span></div>
-        </div>
-        <a class="big-btn" href="https://www.flightradar24.com/data/flights/u28013" target="_blank" rel="noopener"><span class="icon">📡</span><span>Estado del vuelo en directo<span class="sub">flightradar24</span><span class="chev">›</span></span></a>`
-    };
+    const f = FLIGHTS[flightDir];
+    const planeSvg = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
     return back + `
-    <div class="day-strip" style="margin-bottom:14px">
-      <button class="day-chip ${flightDir === "ida" ? "active" : ""}" data-fdir="ida"><span class="dc-dow">Ida</span><span class="dc-num">27 dic</span></button>
-      <button class="day-chip ${flightDir === "vuelta" ? "active" : ""}" data-fdir="vuelta"><span class="dc-dow">Vuelta</span><span class="dc-num">1 ene</span></button>
-    </div>` + F[flightDir];
+    <div class="seg-tabs">
+      <button class="seg-tab ${flightDir === "ida" ? "active" : ""}" data-fdir="ida">
+        <b>Ida · 27 dic</b><small>VLC → LGW</small>
+      </button>
+      <button class="seg-tab ${flightDir === "vuelta" ? "active" : ""}" data-fdir="vuelta">
+        <b>Vuelta · 1 ene</b><small>LGW → VLC</small>
+      </button>
+    </div>
+
+    <div class="flight-pass ${f.cls}">
+      <div class="fp-top">
+        <div class="fp-head">
+          <span class="fp-airline"><span class="fp-dot"></span>${esc(f.airline)} · ${esc(f.code)}</span>
+          <span class="fp-live"><span class="pulse"></span><span id="flight-countdown">${flightStatusText(f)}</span></span>
+        </div>
+        <div class="fp-route">
+          <div class="fp-end">
+            <span class="fp-iata">${f.from}</span>
+            <span class="fp-city">${esc(f.fromCity)}</span>
+            <span class="fp-time">${f.fromTime}</span>
+            <span class="fp-tz">${esc(f.fromTz)}</span>
+          </div>
+          <div class="fp-mid">
+            <span class="fp-dur">${f.dur}</span>
+            <div class="fp-track">${planeSvg}</div>
+            <span class="fp-dist">${f.dist}</span>
+          </div>
+          <div class="fp-end right">
+            <span class="fp-iata">${f.to}</span>
+            <span class="fp-city">${esc(f.toCity)}</span>
+            <span class="fp-time">${f.toTime}</span>
+            <span class="fp-tz">${esc(f.toTz)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="fp-tear"><span class="fp-notch l"></span><span class="fp-notch r"></span></div>
+      <div class="fp-stats">
+        <div class="fp-stat"><span>Fecha</span><b>${esc(f.dateShort)}</b></div>
+        <div class="fp-stat hl"><span>Terminal</span><b>${esc(f.terminal)}</b></div>
+        <div class="fp-stat"><span>Avión</span><b>${esc(f.aircraft)}</b></div>
+        <div class="fp-stat"><span>Aerop.</span><b>${esc(f.arriveAirport)}</b></div>
+      </div>
+    </div>
+
+    <div class="fl-grid">
+      <div class="fl-mini">
+        <div class="fl-mini-top">🎒 Equipaje</div>
+        <b>${esc(f.bagTitle)}</b>
+        <small>${esc(f.bagSub)}</small>
+      </div>
+      <div class="fl-mini">
+        <div class="fl-mini-top">📱 Check-in</div>
+        <b>${esc(f.checkinTitle)}</b>
+        <small>${esc(f.checkinSub)}</small>
+      </div>
+    </div>
+
+    <div class="fl-actions">
+      <a class="fl-act primary" href="${f.radarUrl}" target="_blank" rel="noopener">📡 En directo</a>
+      <button class="fl-act" data-tnav="${f.routeNav}">🚇 ${esc(f.routeNav === "in" ? "Ir al piso" : "Ir a Gatwick")}</button>
+    </div>
+
+    <details class="tr" open>
+      <summary>💡 Consejos del vuelo <span class="chev">›</span></summary>
+      <div class="body">${f.tips.map(t => `• ${esc(t)}`).join("<br>")}</div>
+    </details>
+
+    <a class="big-btn" href="${f.airlineUrl}" target="_blank" rel="noopener">
+      <span class="icon">🌐</span><span>Web de ${esc(f.airline)}<span class="sub">Gestionar reserva y check-in (${esc(f.icao)})</span></span><span class="chev">›</span>
+    </a>`;
   }
 
   if (transportSub === "in") {
