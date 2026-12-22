@@ -192,6 +192,8 @@ const TABS = [
 
 let currentTab = "home";
 let selectedDay = null;
+let transportSub = null;
+let flightDir = "ida";
 
 function render() {
   const nav = document.getElementById("tabbar");
@@ -435,35 +437,112 @@ function viewFood() {
 }
 
 function viewTransport() {
-  return `
-    <div class="section-title">Del aeropuerto al centro</div>
-    <details class="tr"><summary>🛬 Heathrow <span class="chev">›</span></summary><div class="body">
-      <b>Elizabeth line</b> — ~30 min al centro (Paddington, Tottenham Court Rd). La mejor relación precio/tiempo.<br>
-      <b>Heathrow Express</b> — 15 min a Paddington, más caro.<br>
-      <b>Piccadilly line</b> — ~50 min, la opción más barata.
-    </div></details>
-    <details class="tr"><summary>🛬 Gatwick <span class="chev">›</span></summary><div class="body">
-      <b>Thameslink</b> — ~30-40 min a London Bridge / St Pancras. <b>Gatwick Express</b> — ~30 min a Victoria. <b>Southern</b> — más barato, para en Victoria también.
-    </div></details>
-    <details class="tr"><summary>🛬 Stansted <span class="chev">›</span></summary><div class="body">
-      <b>Stansted Express</b> — ~45 min a Liverpool Street. También hay buses (National Express) más baratos pero lentos.
-    </div></details>
-    <details class="tr"><summary>🛬 Luton <span class="chev">›</span></summary><div class="body">
-      <b>Luton DART</b> (lanzadera) + tren a St Pancras — ~45 min total.
-    </div></details>
-    <div class="section-title">Cómo pagar</div>
-    <div class="card-group"><div class="row"><span class="grow">
-      <span class="title">Contactless = Oyster</span>
-      <div class="sub multiline">Pasa tu tarjeta o el móvil directamente en los tornos del metro y en los buses. Mismo precio que Oyster y con tope diario automático — no hace falta comprar nada. Usa siempre la misma tarjeta/dispositivo.</div>
-    </span></div></div>
-    <div class="section-title">Enlaces</div>
-    <a class="big-btn" href="https://tfl.gov.uk/maps/track/tube" target="_blank" rel="noopener"><span class="icon">🗺️</span><span>Plano del metro (TfL)<span class="chev">›</span></span></a>
-    <a class="big-btn" href="https://citymapper.com/london" target="_blank" rel="noopener"><span class="icon">📍</span><span>Citymapper Londres<span class="sub">La mejor app para moverse</span><span class="chev">›</span></span></a>
+  if (!transportSub) {
+    return `
+    <div class="section-title">Transporte</div>
+    <div class="panel">
+      <button class="panel-row" data-tnav="flights">
+        <span class="panel-ico">✈️</span>
+        <span class="panel-txt"><b>Vuelos</b><small>Ida W9 5738 · Vuelta U2 8013</small></span>
+        <span class="chev">›</span>
+      </button>
+      <button class="panel-row" data-tnav="in">
+        <span class="panel-ico">🛬</span>
+        <span class="panel-txt"><b>Gatwick → Londres</b><small>Paso a paso hasta el apartamento</small></span>
+        <span class="chev">›</span>
+      </button>
+      <button class="panel-row" data-tnav="out">
+        <span class="panel-ico">🛫</span>
+        <span class="panel-txt"><b>Londres → Gatwick</b><small>Paso a paso de vuelta al aeropuerto</small></span>
+        <span class="chev">›</span>
+      </button>
+    </div>
     <div class="section-title">Mis apuntes</div>
     ${state.notes.length ? `<div class="card-group">${state.notes.map(n => `
       <div class="row"><span class="grow"><div class="sub multiline" style="font-size:15px;color:var(--text)">${esc(n.text)}</div></span>
       <button class="edit-btn" data-edit-note="${n.id}">✎</button></div>`).join("")}</div>` : ""}
     <button class="add-btn" data-add-note>＋ Añadir apunte</button>`;
+  }
+
+  const back = `<button class="add-btn" data-tnav="" style="margin-bottom:14px">‹ Transporte</button>`;
+
+  if (transportSub === "flights") {
+    const F = {
+      ida: `
+        <div class="card-group">
+          <div class="row"><span class="grow"><span class="title">Wizz Air UK · W9 5738</span>
+          <div class="sub multiline">Domingo 27 de diciembre</div></span></div>
+          <div class="row"><span class="grow"><span class="title">Valencia (VLC) → Londres Gatwick (LGW)</span>
+          <div class="sub multiline">Sale <b>10:05</b> (hora de España) · Llega <b>11:40</b> (hora de Londres)<br>
+          Duración ~2 h 35 min · 1.303 km · Airbus A321neo<br>
+          Gatwick: terminal <b>South (S)</b></div></span></div>
+          <div class="row"><span class="grow"><span class="title">Consejos</span>
+          <div class="sub multiline">· Facturación online en la app/web de Wizz Air: gratuita desde 30 días antes si compraste asiento; si no, desde 24 h antes. La facturación en aeropuerto es de pago.<br>
+          · Estar en VLC ~2 h antes (8:00).<br>
+          · Wizz Air solo incluye un bolso pequeño debajo del asiento; la maleta de cabina es de pago (Priority).<br>
+          · Sin comida incluida: se compra a bordo.</div></span></div>
+        </div>
+        <a class="big-btn" href="https://www.flightradar24.com/data/flights/w95738" target="_blank" rel="noopener"><span class="icon">📡</span><span>Estado del vuelo en directo<span class="sub">flightradar24</span><span class="chev">›</span></span></a>`,
+      vuelta: `
+        <div class="card-group">
+          <div class="row"><span class="grow"><span class="title">easyJet · U2 8013</span>
+          <div class="sub multiline">Viernes 1 de enero</div></span></div>
+          <div class="row"><span class="grow"><span class="title">Londres Gatwick (LGW) → Valencia (VLC)</span>
+          <div class="sub multiline">Sale <b>17:20</b> (hora de Londres) · Llega <b>20:40</b> (hora de España)<br>
+          Duración ~2 h 20 min · 1.297 km · Airbus A319/A320<br>
+          Gatwick: terminal <b>North (N)</b> · Valencia: terminal 1</div></span></div>
+          <div class="row"><span class="grow"><span class="title">Consejos</span>
+          <div class="sub multiline">· Facturación online en la app/web de easyJet desde 30 días antes — descarga la tarjeta de embarque al móvil.<br>
+          · Estar en Gatwick ~2 h antes (15:20).<br>
+          · easyJet incluye solo un bolso pequeño debajo del asiento; maleta de cabina grande es de pago.<br>
+          · Ojo: easyJet usa la terminal <b>North</b> y el tren llega a la South — hay un shuttle gratuito entre terminales (~2 min).</div></span></div>
+        </div>
+        <a class="big-btn" href="https://www.flightradar24.com/data/flights/u28013" target="_blank" rel="noopener"><span class="icon">📡</span><span>Estado del vuelo en directo<span class="sub">flightradar24</span><span class="chev">›</span></span></a>`
+    };
+    return back + `
+    <div class="day-strip" style="margin-bottom:14px">
+      <button class="day-chip ${flightDir === "ida" ? "active" : ""}" data-fdir="ida"><span class="dc-dow">Ida</span><span class="dc-num">27 dic</span></button>
+      <button class="day-chip ${flightDir === "vuelta" ? "active" : ""}" data-fdir="vuelta"><span class="dc-dow">Vuelta</span><span class="dc-num">1 ene</span></button>
+    </div>` + F[flightDir];
+  }
+
+  if (transportSub === "in") {
+    return back + `
+    <div class="section-title">Gatwick → apartamento (~1 h 15 min)</div>
+    <div class="card-group">
+      <div class="row"><span class="grow"><span class="title">1 · Tren desde Gatwick a Victoria</span>
+      <div class="sub multiline">Llegáis a la terminal <b>South</b>: la estación de tren está dentro de la misma terminal, siguiendo los carteles "Train station".<br><br>
+      <b>Opción rápida:</b> Gatwick Express a Victoria, ~30 min, sin paradas.<br>
+      <b>Opción barata:</b> Southern a Victoria, ~35-40 min, casi la mitad de precio.<br><br>
+      Se paga pasando la tarjeta contactless o el móvil en los tornos — no hace falta billete.</div></span></div>
+      <div class="row"><span class="grow"><span class="title">2 · Metro: Victoria line</span>
+      <div class="sub multiline">En Victoria, sigue los carteles del metro (Underground) y coge la <b>Victoria line</b> dirección <b>Walthamstow Central</b>.<br>
+      Baja en <b>Highbury & Islington</b> (~10 min, 5 paradas).</div></span></div>
+      <div class="row"><span class="grow"><span class="title">3 · Hasta el apartamento</span>
+      <div class="sub multiline">En Highbury & Islington, cambia al <b>Overground</b> dirección Crystal Palace / New Cross y baja en <b>Canonbury</b> (1 parada, 2 min). Desde Canonbury son ~7 min andando a Tower Court.<br><br>
+      Alternativa: desde Highbury & Islington son ~12 min andando directamente, sin otro tren.</div></span></div>
+    </div>
+    <a class="big-btn" href="${mq("Gatwick Airport to 36 Tower Court, Canonbury Street, London N1 2US")}" target="_blank" rel="noopener"><span class="icon">🗺️</span><span>Ver ruta en Google Maps<span class="chev">›</span></span></a>`;
+  }
+
+  if (transportSub === "out") {
+    return back + `
+    <div class="section-title">Apartamento → Gatwick (~1 h 15 min)</div>
+    <div class="card-group">
+      <div class="row"><span class="grow"><span class="title">⚠️ Salir con tiempo</span>
+      <div class="sub multiline">El vuelo U2 8013 sale a las <b>17:20</b> — hay que estar en Gatwick sobre las <b>15:20</b>. Calcula salir del apartamento hacia las <b>13:45-14:00</b>.</div></span></div>
+      <div class="row"><span class="grow"><span class="title">1 · A Highbury & Islington</span>
+      <div class="sub multiline">~12 min andando desde el apartamento, o Overground desde Canonbury (1 parada).</div></span></div>
+      <div class="row"><span class="grow"><span class="title">2 · Metro: Victoria line</span>
+      <div class="sub multiline">Victoria line dirección <b>Brixton</b>, baja en <b>Victoria</b> (~10 min).</div></span></div>
+      <div class="row"><span class="grow"><span class="title">3 · Tren a Gatwick</span>
+      <div class="sub multiline">En Victoria, sube a la estación de tren (National Rail) y coge <b>Gatwick Express</b> (~30 min) o <b>Southern</b> (~35-40 min, más barato) hasta Gatwick Airport. Pago con contactless en los tornos.</div></span></div>
+      <div class="row"><span class="grow"><span class="title">4 · Shuttle a la terminal North</span>
+      <div class="sub multiline">El tren llega a la terminal <b>South</b>, pero easyJet factura en la <b>North</b>: coge el <b>shuttle gratuito</b> entre terminales (monorraíl, ~2 min, cada pocos minutos, bien señalizado).<br><br>
+      Si llevas la tarjeta de embarque en el móvil y no facturas maletas, ve directo a seguridad.</div></span></div>
+    </div>
+    <a class="big-btn" href="${mq("36 Tower Court, Canonbury Street, London N1 2US to Gatwick Airport")}" target="_blank" rel="noopener"><span class="icon">🗺️</span><span>Ver ruta en Google Maps<span class="chev">›</span></span></a>`;
+  }
 }
 
 function viewTickets() {
@@ -567,6 +646,8 @@ function bindView(view) {
   view.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { currentTab = b.dataset.goto; render(); });
 
   view.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { selectedDay = b.dataset.day; render(); });
+  view.querySelectorAll("[data-tnav]").forEach(b => b.onclick = () => { transportSub = b.dataset.tnav || null; render(); });
+  view.querySelectorAll("[data-fdir]").forEach(b => b.onclick = () => { flightDir = b.dataset.fdir; render(); });
 
   view.querySelectorAll(".expandable").forEach(r => r.onclick = e => {
     if (e.target.closest("a,button")) return;
