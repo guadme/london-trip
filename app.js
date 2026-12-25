@@ -649,8 +649,8 @@ function render() {
 
   const view = document.getElementById("content");
   document.getElementById("view-title").textContent =
-    { trips: "Mis viajes", home: state.trip.city || "Viaje", itinerary: "Itinerario", food: "Comer", transport: "Transporte", tickets: "Tickets", checklist: "Checklist", phrases: "Inglés", guide: "Guía UK" }[currentTab];
-  view.innerHTML = { trips: viewTrips, home: viewHome, itinerary: viewItinerary, food: viewFood, transport: viewTransport, tickets: viewTickets, checklist: viewChecklist, phrases: viewPhrases, guide: viewGuide }[currentTab]();
+    { trips: "Mis viajes", home: state.trip.city || "Viaje", itinerary: "Itinerario", food: "Comer", transport: "Transporte", tickets: "Tickets", checklist: "Checklist", phrases: "Inglés", guide: "Guía UK", apartment: "Apartamento" }[currentTab];
+  view.innerHTML = { trips: viewTrips, home: viewHome, itinerary: viewItinerary, food: viewFood, transport: viewTransport, tickets: viewTickets, checklist: viewChecklist, phrases: viewPhrases, guide: viewGuide, apartment: viewApartment }[currentTab]();
   bindView(view);
   view.scrollTop = 0;
 }
@@ -851,6 +851,14 @@ function viewHome() {
         <span class="tile-ico">${chatIcon}</span>
         <span class="tile-label">Inglés</span>
         <span class="tile-sub">${PHRASES.length} frases · traductor</span>
+      </button>
+      <button class="tile wide" data-goto="apartment">
+        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6"/></svg></span>
+        <span class="tile-wide-txt">
+          <span class="tile-label">Información del apartamento</span>
+          <span class="tile-sub">36 Tower Court · Llaves, KeyNest, Wi-Fi y normas</span>
+        </span>
+        <span class="chev">›</span>
       </button>` : ""}
     </div>
 
@@ -1446,6 +1454,136 @@ function viewTickets() {
     <button class="wt-add tk-add" type="button" data-add-ticket>+ Añadir entrada o reserva</button>`;
 }
 
+function viewApartment() {
+  const keyCode = localStorage.getItem("londres-keynest-v1") || "";
+  return `
+    <button class="back-pill" data-goto="home">‹ Inicio</button>
+
+    <section class="apt-hero">
+      <div class="apt-eyebrow">Airbnb · Islington · Londres</div>
+      <h2 class="apt-title">36 Tower Court</h2>
+      <p class="apt-addr">1a Canonbury Street, London N1 2US</p>
+      <div class="apt-actions">
+        <a class="apt-btn dark" href="${mq("36 Tower Court, 1a Canonbury Street, London N1 2US")}" target="_blank" rel="noopener">Abrir en Maps ↗</a>
+        <a class="apt-btn" href="tel:+447773844826">Llamar a Takako</a>
+      </div>
+    </section>
+
+    <div class="section-title">Entrada y salida</div>
+    <div class="apt-io">
+      <div class="apt-io-card">
+        <span class="apt-io-lbl">Check-in · 27 dic</span>
+        <b class="apt-io-time">15:00 – 21:00</b>
+        <small>No se acepta llegada anticipada. Avisar hora prevista.</small>
+      </div>
+      <div class="apt-io-card">
+        <span class="apt-io-lbl">Check-out · 1 ene</span>
+        <b class="apt-io-time">Antes de 10:00</b>
+        <small>No se acepta salida tardía. Avisar hora estimada.</small>
+      </div>
+    </div>
+
+    <div class="section-title">Recogida y devolución de llaves (KeyNest)</div>
+    <div class="apt-card">
+      <div class="apt-row-head">
+        <div>
+          <div class="apt-card-h">Ocean Wine (KeyNest)</div>
+          <div class="apt-card-sub">198 Essex Road, London N1 3AP</div>
+        </div>
+        <a class="apt-mini-btn" href="${mq("Ocean Wine, 198 Essex Road, London N1 3AP")}" target="_blank" rel="noopener">Maps ↗</a>
+      </div>
+      <div class="apt-chips">
+        <span>Metro: Highbury &amp; Islington</span>
+        <span>Tren: Essex Road</span>
+        <span>Abre 08:00</span>
+      </div>
+      <div class="apt-code-box">
+        <label class="apt-code-lbl" for="keynest-inp">Código de recogida KeyNest</label>
+        <input id="keynest-inp" class="apt-code-inp" type="text" value="${esc(keyCode)}" placeholder="Pendiente (Takako lo envía tras limpiar)">
+      </div>
+      <ul class="apt-ul">
+        <li><b>Salida después de las 08:00:</b> devolver las llaves en KeyNest (<b>Ocean Wine</b>).</li>
+        <li><b>Salida antes de las 08:00:</b> dejar las llaves sobre la <b>mesa blanca</b> avisando antes a Takako.</li>
+        <li><b>Llegada tras las 23:30 (retraso grave):</b> servicio 24h en Islington por <b>£8</b>. Deben devolverse en ese mismo punto al salir (si no, cobran otras £8).</li>
+      </ul>
+    </div>
+
+    <div class="section-title">Cómo abrir las puertas (3 llaves)</div>
+    <div class="apt-card">
+      <div class="apt-steps">
+        <div class="apt-step">
+          <span class="apt-num">1</span>
+          <div class="apt-step-b">
+            <b>Puerta de entrada · cerradura inferior</b>
+            <p>Usa la <b>Llave 1</b> y gira a la <b>izquierda</b>.</p>
+          </div>
+        </div>
+        <div class="apt-step">
+          <span class="apt-num">2</span>
+          <div class="apt-step-b">
+            <b>Puerta de entrada · cerradura superior <span class="apt-tag pink">Rosa</span></b>
+            <p>Usa la <b>Llave 2 (rosa)</b> y gira a la <b>derecha</b> para abrir. <i>No se usa la cerradura del medio.</i></p>
+          </div>
+        </div>
+        <div class="apt-step">
+          <span class="apt-num">3</span>
+          <div class="apt-step-b">
+            <b>Primer piso · cerradura superior <span class="apt-tag">Blanca</span></b>
+            <p>Sube las escaleras al 1er piso, usa la <b>Llave 3 (blanca)</b> y gira a la <b>derecha</b>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Wi-Fi</div>
+    <div class="apt-card">
+      <div class="apt-wifi">
+        <div class="apt-wifi-row">
+          <span>Red</span>
+          <b>Three_EE3677</b>
+        </div>
+        <div class="apt-wifi-row">
+          <span>Contraseña</span>
+          <b>5rUy26x2z43564X</b>
+        </div>
+      </div>
+      <button class="apt-copy-btn" type="button" data-copy-text="5rUy26x2z43564X">Copiar contraseña Wi-Fi</button>
+    </div>
+
+    <div class="section-title">Dónde está cada cosa</div>
+    <div class="apt-card">
+      <div class="apt-kv">
+        <div class="apt-kv-row"><span>Mesa blanca</span><b>Regleta multifuncional · llaves de la terraza</b></div>
+        <div class="apt-kv-row"><span>Cajón negro (junto al sofá)</span><b>Secador de pelo · plancha</b></div>
+        <div class="apt-kv-row"><span>Debajo del sofá</span><b>Tabla de planchar</b></div>
+      </div>
+    </div>
+
+    <div class="section-title">Normas de la casa</div>
+    <div class="apt-card">
+      <ul class="apt-ul">
+        <li><b>Prohibido fumar</b>, incluida la terraza.</li>
+        <li><b>Silencio de 22:00 a 07:00</b> · escuchar música o vídeos con auriculares.</li>
+        <li><b>Solo huéspedes registrados</b> (no invitar a otras personas).</li>
+        <li>No mover muebles y dejar cada artículo en su sitio original.</li>
+        <li><b>No usar sábanas ni toallas del armario blanco</b> (son para próximos huéspedes).</li>
+        <li><b>No usar la terraza/balcón con mal tiempo</b> (resbaladiza con lluvia o nieve).</li>
+        <li><b>Gimnasio cerrado</b> (no disponible durante la estancia).</li>
+      </ul>
+    </div>
+
+    <div class="section-title">Anfitriona</div>
+    <div class="apt-card">
+      <div class="apt-row-head">
+        <div>
+          <div class="apt-card-h">Takako</div>
+          <div class="apt-card-sub">+44 7773844826 · 07773844826 (desde UK)</div>
+        </div>
+        <a class="apt-mini-btn" href="tel:+447773844826">Llamar</a>
+      </div>
+    </div>`;
+}
+
 function viewGuide() {
   return `
     <button class="back-pill" data-goto="home">‹ Inicio</button>
@@ -1976,6 +2114,17 @@ function bindView(view) {
     { k: "link", label: "Enlace", type: "url" },
     { k: "notes", label: "Notas", type: "textarea" }
   ];
+  const knInp = view.querySelector("#keynest-inp");
+  if (knInp) knInp.oninput = () => {
+    try { localStorage.setItem("londres-keynest-v1", knInp.value.trim()); } catch (_) {}
+  };
+  view.querySelectorAll("[data-copy-text]").forEach(b => b.onclick = () => {
+    navigator.clipboard?.writeText(b.dataset.copyText).catch(() => {});
+    const prev = b.textContent;
+    b.textContent = "Copiado ✓";
+    setTimeout(() => { b.textContent = prev; }, 1200);
+  });
+
   const addTicket = view.querySelector("[data-add-ticket]");
   if (addTicket) addTicket.onclick = () => openForm({ title: "Nueva reserva", fields: ticketFields(), onSave: v => state.tickets.push({ id: uid(), ...v }) });
   view.querySelectorAll("[data-edit-ticket]").forEach(b => b.onclick = () => {
